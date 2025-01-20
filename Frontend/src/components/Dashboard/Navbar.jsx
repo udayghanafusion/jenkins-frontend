@@ -1,14 +1,14 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
-import { useAuthStore } from '../../store/authStore';
+import { AuthService } from '../../service/authService'; 
 
 export default function Navbar() {
-  const logout = useAuthStore((state) => state.logout);
+  
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    logout();
+    AuthService.logout();
     navigate('/');
   };
 

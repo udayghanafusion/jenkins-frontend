@@ -1,22 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { useAuthStore } from '../../store/authStore';
-import { useLeaveStore } from '../../store/leaveStore';
-import { Calendar } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { LeaveService } from "../../service/leaveService";
+import { AuthService } from "../../service/authService";
+import { Calendar } from "lucide-react";
 
 export default function EmployeeLeaves() {
-  const user = useAuthStore((state) => state.user);
-  const { leaves, addLeave, leaveBalance, setLeaveBalance } = useLeaveStore(); // Get the store methods
-  const [showForm, setShowForm] = useState(false);
+  const { user } = AuthService.getUserData(); // Fetch user from AuthService
+  const [leaves, setLeaves] = useState([]); // State to hold user-specific leaves
+  const [leaveBalance, setLeaveBalance] = useState({}); // State to hold leave balance
+  const [showForm, setShowForm] = useState(false); // Toggle leave form visibility
   const [formData, setFormData] = useState({
-    type: '',
-    startDate: '',
-    endDate: '',
-    reason: '',
+    type: "",
+    startDate: "",
+    endDate: "",
+    reason: "",
   });
 
-  // Filter leaves for the current user
-  const userLeaves = leaves.filter((leave) => leave.employeeId === user?.id);
+  // Fetch leaves and leave balance on component mount
+  useEffect(() => {
+    if (user) {
+      LeaveService.getLeaves()
+        .then((userLeaves) => {
+          const filteredLeaves = userLeaves.filter((leave) => leave.employeeId === user.id);
+          const currentLeaveBalance = LeaveService.getLeaveBalance();
+          // Only update state if data has changed
+          setLeaves((prevLeaves) => (JSON.stringify(prevLeaves) !== JSON.stringify(filteredLeaves) ? filteredLeaves : prevLeaves));
+          setLeaveBalance((prevBalance) =>
+            JSON.stringify(prevBalance) !== JSON.stringify(currentLeaveBalance) ? currentLeaveBalance : prevBalance
+          );
+        })
+        .catch(() => {
+          console.error("Error fetching leaves.");
+        });
+    }
+  }, [user]);
 
+  // Handle form submission
   const handleSubmit = (e) => {
     e.preventDefault();
     if (user) {
@@ -24,19 +42,17 @@ export default function EmployeeLeaves() {
         ...formData,
         employeeId: user.id,
         employeeName: user.name,
-        status: 'pending', // Default status is pending
+        status: "Pending", // Default status
       };
 
-      addLeave(newLeave); // Add new leave to store
-
-      setFormData({ type: '', startDate: '', endDate: '', reason: '' });
+      LeaveService.addLeave(newLeave); // Add leave via service
+      LeaveService.getLeaves().then((updatedLeaves) => {
+        setLeaves(updatedLeaves.filter((leave) => leave.employeeId === user.id)); // Refresh leaves
+      });
+      setFormData({ type: "", startDate: "", endDate: "", reason: "" });
       setShowForm(false);
     }
   };
-
-  useEffect(() => {
-    console.log('Leaves updated:', leaves);
-  }, [leaves]);
 
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
@@ -143,8 +159,8 @@ export default function EmployeeLeaves() {
 
       {/* Leave Requests Section */}
       <div className="grid gap-6">
-        {userLeaves.length > 0 ? (
-          userLeaves.map((leave) => (
+        {leaves.length > 0 ? (
+          leaves.map((leave) => (
             <div key={leave.id} className="bg-white rounded-lg shadow-lg p-6">
               <div className="flex justify-between">
                 <div>
@@ -154,7 +170,7 @@ export default function EmployeeLeaves() {
                   </div>
                   <p className="text-sm mt-1">
                     <span className="font-semibold text-blue-600">{leave.startDate}</span>
-                    {' to '}
+                    {" to "}
                     <span className="font-semibold text-blue-600">{leave.endDate}</span>
                   </p>
                   <p className="mt-2 text-gray-600">{leave.reason}</p>
@@ -182,25 +198,24 @@ export default function EmployeeLeaves() {
 }
 
 
-
-// import React, { useState, useEffect } from 'react';
-// import { useAuthStore } from '../../store/authStore';
-// import { useLeaveStore } from '../../store/leaveStore';
-// import { Calendar } from 'lucide-react';
+// import React, { useState, useEffect } from "react";
+// import { LeaveService } from "../../service/leaveService";
+// import { AuthService } from "../../service/authService"; 
+// import { Calendar } from "lucide-react";
 
 // export default function EmployeeLeaves() {
-//   const user = useAuthStore((state) => state.user);
-//   const { leaves, addLeave, leaveBalance } = useLeaveStore(); // Assuming leaveBalance is part of the store
+//   const { user } = AuthService.getUserData(); // Get user data from AuthService
+//   const { leaves, addLeave, leaveBalance } = LeaveService(); // Get leave store methods
 //   const [showForm, setShowForm] = useState(false);
 //   const [formData, setFormData] = useState({
-//     type: '',
-//     startDate: '',
-//     endDate: '',
-//     reason: '',
+//     type: "",
+//     startDate: "",
+//     endDate: "",
+//     reason: "",
 //   });
 
 //   // Filter leaves for the current user
-//   const userLeaves = leaves.filter((leave) => leave.employeeId === user?.id);
+//   const userLeaves = user ? leaves.filter((leave) => leave.employeeId === user.id) : [];
 
 //   const handleSubmit = (e) => {
 //     e.preventDefault();
@@ -209,18 +224,18 @@ export default function EmployeeLeaves() {
 //         ...formData,
 //         employeeId: user.id,
 //         employeeName: user.name,
-//         status: 'pending', // Default status is pending
+//         status: "Pending", // Default status
 //       };
 
-//       addLeave(newLeave); // Add new leave to store
+//       addLeave(newLeave); // Add the leave request to the store
 
-//       setFormData({ type: '', startDate: '', endDate: '', reason: '' });
+//       setFormData({ type: "", startDate: "", endDate: "", reason: "" });
 //       setShowForm(false);
 //     }
 //   };
 
 //   useEffect(() => {
-//     console.log('Leaves updated:', leaves);
+//     console.log("Leaves updated:", leaves);
 //   }, [leaves]);
 
 //   return (
@@ -248,8 +263,8 @@ export default function EmployeeLeaves() {
 //             <p className="text-2xl font-bold text-green-600">{leaveBalance.casualLeave} days</p>
 //           </div>
 //           <div className="bg-yellow-100 p-4 rounded-lg">
-//             <p className="text-sm text-yellow-800">Annual Leave</p>
-//             <p className="text-2xl font-bold text-yellow-600">{leaveBalance.annualLeave} days</p>
+//             <p className="text-sm text-yellow-800">Floater Leave</p>
+//             <p className="text-2xl font-bold text-yellow-600">{leaveBalance.floaterLeave} days</p>
 //           </div>
 //         </div>
 //       </div>
@@ -269,7 +284,7 @@ export default function EmployeeLeaves() {
 //                 <option value="">Select Type</option>
 //                 <option value="Sick Leave">Sick Leave</option>
 //                 <option value="Casual Leave">Casual Leave</option>
-//                 <option value="Annual Leave">Annual Leave</option>
+//                 <option value="Floater Leave">Floater Leave</option>
 //               </select>
 //             </div>
 
@@ -339,16 +354,16 @@ export default function EmployeeLeaves() {
 //                   </div>
 //                   <p className="text-sm mt-1">
 //                     <span className="font-semibold text-blue-600">{leave.startDate}</span>
-//                     {' to '}
+//                     {" to "}
 //                     <span className="font-semibold text-blue-600">{leave.endDate}</span>
 //                   </p>
 //                   <p className="mt-2 text-gray-600">{leave.reason}</p>
 //                 </div>
 //                 <span
 //                   className={`flex justify-center items-center px-4 py-1 rounded-full text-sm font-semibold tracking-wide shadow-md transition-transform transform hover:scale-105 ${
-//                     leave.status === "pending"
+//                     leave.status === "Pending"
 //                       ? "bg-gradient-to-r from-yellow-400 to-yellow-500 text-yellow-900"
-//                       : leave.status === "approved"
+//                       : leave.status === "Approved"
 //                       ? "bg-gradient-to-r from-green-400 to-green-500 text-green-900"
 //                       : "bg-gradient-to-r from-red-400 to-red-500 text-red-900"
 //                   }`}
@@ -365,5 +380,3 @@ export default function EmployeeLeaves() {
 //     </div>
 //   );
 // }
-
-

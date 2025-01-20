@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useAuthStore } from '../../store/authStore';
+import { AuthService } from '../../service/authService';
 import { useAttendanceStore } from '../../store/attendanceStore';
 import { Clock } from 'lucide-react';
 
 export default function EmployeeAttendance() {
-  const user = useAuthStore((state) => state.user);
+  const user = AuthService.getUserData();
   const { attendance, addAttendance, updateAttendance } = useAttendanceStore();
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
 
