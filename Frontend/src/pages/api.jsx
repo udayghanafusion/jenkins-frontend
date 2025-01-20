@@ -1,52 +1,104 @@
-import axios from 'axios';
+import axios from "axios";
 
-// Create the axios instance
+const userManagementLink = import.meta.env.VITE_USER_MANAGEMENT
+
+
+// Base configuration for axios
 const api = axios.create({
-    baseURL: 'http://localhost:8086/api', // Adjust the base URL if necessary
+  baseURL: `${userManagementLink}/api`, // Base URL for your API
 });
 
-// Helper function to get the token from localStorage
+// Retrieve the token from localStorage
 const getToken = () => {
-    return localStorage.getItem('token');
+  return localStorage.getItem("token");
 };
 
-export const postRequest = async (url, data) => {
+// GET request utility
+export const getRequest = async (url) => {
+  try {
     const token = getToken();
-
-    try {
-        const response = await api.post(url, data, {
-            headers: {
-                'Authorization': token ? `Bearer ${token}` : '', // Add Authorization header if token exists
-                'Content-Type': 'application/json',
-            },
-        });
-
-        // Log the response for debugging
-        console.log("Full response from server:", response);
-
-        return response.data; // Ensure the correct response data is returned
-    } catch (error) {
-        console.error("Error in request:", error);
-        handleApiError(error);
-    }
+    const response = await api.get(url, {
+      headers: {
+        Authorization: token ? `Bearer ${token}` : "",
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    handleApiError(error);
+    throw error; 
+  }
 };
 
-// Error handling function
+// POST request utility
+export const postRequest = async (url, data) => {
+  try {
+    const token = getToken();
+    const response = await api.post(url, data, {
+      headers: {
+        Authorization: token ? `Bearer ${token}` : "",
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    handleApiError(error);
+    throw error;
+  }
+};
+
+// PUT request utility
+export const putRequest = async (url, data) => {
+  try {
+    const token = getToken();
+    const response = await api.put(url, data, {
+      headers: {
+        Authorization: token ? `Bearer ${token}` : "",
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    handleApiError(error);
+    throw error;
+  }
+};
+
+// DELETE request utility
+export const deleteRequest = async (url) => {
+  try {
+    const token = getToken();
+    const response = await api.delete(url, {
+      headers: {
+        Authorization: token ? `Bearer ${token}` : "",
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    handleApiError(error);
+    throw error;
+  }
+};
+
+// Centralized error handler
 const handleApiError = (error) => {
-    console.error("API Error: ", error);
-    if (error.response) {
-        // Server-side error
-        if (error.response.status === 401) {
-            alert('Unauthorized: Please log in again');
-        } else if (error.response.status === 403) {
-            alert('Forbidden: You do not have permission to access this resource');
-        } else {
-            alert(`Server error: ${error.response.data.message || error.response.statusText}`);
-        }
+  if (error.response) {
+    // HTTP response errors
+    if (error.response.status === 401) {
+      console.error("Unauthorized: Please log in again");
+    } else if (error.response.status === 403) {
+      console.error("Forbidden: You do not have permission to access this resource");
     } else {
-        // Client-side error (e.g., no response from the server)
-        alert('Network error: Please check your internet connection');
+      console.error(`Error ${error.response.status}: ${error.response.data.message || error.response.statusText}`);
     }
+  } else if (error.request) {
+    // Network errors
+    console.error("Network error: Please check your internet connection");
+  } else {
+    // Other errors
+    console.error("Error:", error.message);
+  }
 };
 
 export default api;

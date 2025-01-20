@@ -1,52 +1,63 @@
 import React, { useEffect, useState } from "react";
-import { useAuthStore } from "../../store/authStore";
-import { useEmployeeStore } from "../../store/employeeStore";
+import { AuthService } from "../../service/authService"; // Import AuthService
+import { EmployeeService } from "../../service/employeeService"; // Import EmployeeService
 import { User, Mail, Building2, Shield, Phone, Calendar, MapPin, Briefcase, Tag, IdCardIcon, UserCircle } from "lucide-react";
 
 export default function EmployeeProfile() {
-  const { user, isAuthenticated } = useAuthStore();
-  const { employees, addEmployee, updateEmployee } = useEmployeeStore();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [employee, setEmployee] = useState(null);
-
+  const { user, isAuthenticated } = AuthService.getUserData(); // Get user data from AuthService
+  
   useEffect(() => {
+    console.log("User data:", user);  // Log the full user object
+    console.log("Employee ID:", user?.employeeId);  // Log employeeId specifically
+  
     const fetchEmployeeDetails = async () => {
       if (!user?.employeeId) {
         setError("Employee ID is missing.");
         setLoading(false);
         return;
       }
-
+  
       try {
         setLoading(true);
-        const token = localStorage.getItem("authToken");
-        const response = await fetch(`http://localhost:8083/api/employees/employee/${employeeId}`, {
+        const token = AuthService.getToken(); // Get token using AuthService
+  
+        const response = await fetch(`http://localhost:8083/api/employees/employee/${user.employeeId}`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
-
+  
         if (!response.ok) {
           throw new Error("Failed to fetch employee details");
         }
-
+  
         const data = await response.json();
         setEmployee(data);
+        EmployeeService.updateEmployee(user.employeeId, data);
       } catch (err) {
-        setError(err.message);
+        console.error("Error in fetching employee details:", err); // Log any errors that occur here
+        setError(err.message || "An error occurred while fetching employee details.");
       } finally {
         setLoading(false);
       }
     };
-
-    if (isAuthenticated) {
-      fetchEmployeeDetails();
-    } else {
-      setError("User is not authenticated.");
-      setLoading(false);
+  
+    try {
+      if (isAuthenticated && user?.employeeId) {
+        fetchEmployeeDetails();
+      } else {
+        setError("User is not authenticated or Employee ID is missing.");
+        setLoading(false);
+      }
+    } catch (err) {
+      console.error("Error in fetching employee details:", err); // Log any errors from the useEffect block
+      setError(err.message || "An unexpected error occurred.");
     }
   }, [isAuthenticated, user]);
+  
 
   return (
     <div className="p-6">

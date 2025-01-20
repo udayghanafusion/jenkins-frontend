@@ -1,18 +1,3 @@
-// import React from 'react'
-
-// const Navbar = () => {
-//   return (
-//     <div className='flex items-center text-white h-12 bg-teal-600 px-5 justify-between bg-fixed'>
-//         <p>Welcome</p>
-//         <div>
-//         <button className='px-4 py-1 bg-teal-700 hover:bg-teal-800'>Logout</button>
-//         </div>
-//     </div>
-//   )
-// }
-
-// export default Navbar
-
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
