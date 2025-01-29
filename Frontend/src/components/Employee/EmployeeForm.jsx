@@ -4,10 +4,10 @@ import { EmployeeService } from "../../service/employeeService";
 import axios from "axios";
 import { AuthService } from "../../service/authService";
 import "@fortawesome/fontawesome-free/css/all.min.css";
-import 'react-phone-number-input/style.css';
-import PhoneInput from 'react-phone-number-input';
+import "react-phone-number-input/style.css";
+import PhoneInput from "react-phone-number-input";
 
-const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
+const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
   const [employeeData, setEmployeeData] = useState({
     fullName: "",
     email: "",
@@ -16,11 +16,10 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
     gender: "",
     dateOfBirth: "",
     designation: "",
-    jobTitle: "",
     dateOfJoining: "",
     status: "",
     department: "",
-    role: role || "EMPLOYEE", 
+    role: role || "EMPLOYEE",
     address: "",
     employeeType: "",
     password: "",
@@ -29,9 +28,12 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
 
   const [errors, setErrors] = useState({});
   const token = AuthService.getToken();
+  const { user } = AuthService.getUserData();
+  const isAdmin = user?.role === 'ADMIN';
 
   const dobRef = useRef(null);
   const dojRef = useRef(null);
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
 
   const userManagementLink = import.meta.env.VITE_USER_MANAGEMENT;
 
@@ -62,7 +64,8 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
     if (String(dobYear).length !== 4) {
       newErrors.dateOfBirth = "Year must be 4 digits only.";
     } else if (age < 18 || age > 55 || (age === 18 && ageMonth < 0)) {
-      newErrors.dateOfBirth = "Employee minimum and maximum age must be 18 and 55 years old.";
+      newErrors.dateOfBirth =
+        "Employee minimum and maximum age must be 18 and 55 years old.";
     }
 
     const joiningDate = new Date(employeeData.dateOfJoining);
@@ -74,23 +77,31 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
 
     if (String(dojYear).length !== 4) {
       newErrors.dateOfJoining = "Year must be 4 digits only.";
-    } else if (joiningDate < threeMonthsPast || joiningDate > threeMonthsFuture) {
-      newErrors.dateOfJoining = "Date of Joining must be within 3 months past or future.";
+    } else if (
+      joiningDate < threeMonthsPast ||
+      joiningDate > threeMonthsFuture
+    ) {
+      newErrors.dateOfJoining =
+        "Date of Joining must be within 3 months past or future.";
     }
 
-    const fullNameRegex = /^[A-Za-z]+ [A-Za-z]+$/;
+    const fullNameRegex = (/^[A-Za-z]+( [A-Za-z]+){1,3}$/);
     if (!fullNameRegex.test(employeeData.fullName)) {
-      newErrors.fullName = "Full Name must include a first name and a last name separated by a space.";
+      newErrors.fullName =
+        "Full Name must be valid. It must not contain special characters or numbers.";
     }
 
-    const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
+    const passwordRegex =
+      /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
     if (!passwordRegex.test(employeeData.password)) {
-      newErrors.password = "Password must include at least 8 characters, an uppercase letter, a number, and a special character.";
+      newErrors.password =
+        "Password must include at least 8 characters, an uppercase letter, a number, and a special character.";
     }
 
-    const phoneRegex = /^\+\d{1,3}\d{7,11}$/;
+    const phoneRegex = /^\+\d{1,3}[6-9]\d{4}\d{5}$/;
     if (!phoneRegex.test(employeeData.phoneNumber)) {
-      newErrors.phoneNumber = "Phone number must include country code (e.g., +1234567890).";
+      newErrors.phoneNumber =
+        "Phone number must start with digits 9, 8, 7 or 6 and be in the format country code followed by mobile number.";
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.com$/;
@@ -98,8 +109,17 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
       newErrors.email = "Email must be valid and end with '.com'.";
     }
 
-    if (isNaN(employeeData.basicSalary) || Number(employeeData.basicSalary) <= 0) {
+    if (
+      isNaN(employeeData.basicSalary) ||
+      Number(employeeData.basicSalary) <= 0
+    ) {
       newErrors.basicSalary = "Basic salary must be a positive number.";
+    }
+
+    const addressRegex = /^[A-Za-z0-9 ,./-]{10,150}$/;
+    if (!addressRegex.test(employeeData.address)) {
+      newErrors.address =
+        "Enter Valid Address";
     }
 
     setErrors(newErrors);
@@ -118,7 +138,7 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
   const handlePhoneChange = (value) => {
     setEmployeeData((prevData) => ({
       ...prevData,
-      phoneNumber: value,
+      phoneNumber: value?.replace(/\s+/g, "") || "",
     }));
   };
 
@@ -128,7 +148,7 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
     if (validate()) {
       try {
         const response = await axios.post(
-          `${userManagementLink}/api/hr/register/${role === "HR" ? "hr" : "employee"}`,
+          `${userManagementLink}/api${endpoint}`,
           employeeData,
           {
             headers: {
@@ -137,12 +157,29 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
           }
         );
         onEmployeeAdded(response.data);
-        alert("Employee added successfully!");
-        EmployeeService.addEmployee(employeeData);
-        onClose(); // Close the form after submission
+        setShowSuccessMessage(true);
+        setTimeout(() => {
+          setShowSuccessMessage(false);
+          onClose();
+        }, 2000);
       } catch (error) {
-        console.error("Error adding employee:", error);
-        alert("Error adding employee");
+        if (error.response && error.response.status === 409) {
+          const errorMessage = error.response.data.error;
+          if (errorMessage.includes("Email")) {
+            setErrors((prevErrors) => ({
+              ...prevErrors,
+              email: "Email already registered",
+            }));
+          } else if (errorMessage.includes("Phone")) {
+            setErrors((prevErrors) => ({
+              ...prevErrors,
+              phoneNumber: "Phone number already registered",
+            }));
+          }
+        } else {
+          console.error("Error adding employee:", error);
+          alert("An error occurred while adding the employee.");
+        }
       }
     }
   };
@@ -153,16 +190,15 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
     { label: "Employee Id", type: "number", name: "employeeId", readOnly: true },
     { label: "Phone Number", type: "tel", name: "phoneNumber", error: errors.phoneNumber, isPhoneInput: true },
     { label: "Gender", type: "select", name: "gender", options: ["MALE", "FEMALE", "OTHER"] },
-    { label: "Date of Birth", type: "date", name: "dateOfBirth", error: errors.dateOfBirth },
+    { label: "Date of Birth", type: "date", name: "dateOfBirth", error: errors.dateOfBirth, ref: dobRef },
     { label: "Designation", type: "text", name: "designation" },
-    { label: "Job Title", type: "text", name: "jobTitle" },
-    { label: "Date of Joining", type: "date", name: "dateOfJoining", error: errors.dateOfJoining },
+    { label: "Date of Joining", type: "date", name: "dateOfJoining", error: errors.dateOfJoining, ref: dojRef },
     { label: "Status", type: "select", name: "status", options: ["ACTIVE", "INACTIVE"] },
     { label: "Department", type: "select", name: "department", options: ["React Js", "Java", "DevOps", "HR"] },
     { label: "Employment Type", type: "select", name: "employeeType", options: ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"] },
     { label: "Role", type: "text", name: "role", readOnly: true, value: [role || employeeData.role] },
     { label: "Basic Salary", type: "number", name: "basicSalary", error: errors.basicSalary },
-    { label: "Address", type: "text", name: "address" },
+    { label: "Address", type: "text", name: "address", error: errors.address },
     { label: "Password", type: "password", name: "password", error: errors.password },
   ];
 
@@ -176,7 +212,9 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
           <X className="h-6 w-6" />
         </button>
 
-        <h2 className="text-2xl font-bold mb-6">Add New Employee</h2>
+        <h2 className="text-2xl font-bold mb-6">
+          Add New {role === "HR" ? "HR" : "Employee"}
+        </h2>
 
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -191,7 +229,9 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
                     value={employeeData[field.name]}
                     onChange={handleInputChange}
                     required
-                    className={`mt-1 p-2 block w-full border ${errors[field.name] ? "border-red-500" : "border-gray-300"} rounded-md`}
+                    className={`mt-1 p-2 block w-full border ${
+                      errors[field.name] ? "border-red-500" : "border-gray-300"
+                    } rounded-md`}
                   >
                     <option value="">Select {field.label}</option>
                     {field.options.map((option, idx) => (
@@ -203,32 +243,41 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
                 ) : field.isPhoneInput ? (
                   <PhoneInput
                     international
-                    defaultCountry="IN" // Set the default country code here
+                    defaultCountry="IN"
                     placeholder="Enter phone number"
                     value={employeeData.phoneNumber}
                     onChange={handlePhoneChange}
-                    className={`mt-1 p-2 block w-full border ${errors.phoneNumber ? "border-red-500" : "border-gray-300"} rounded-md`}
+                    className={`mt-1 p-2 block w-full border ${
+                      errors.phoneNumber ? "border-red-500" : "border-gray-300"
+                    } rounded-md`}
                   />
                 ) : (
                   <div className="relative">
                     <input
-                      ref={(field.name === "dateOfBirth" || field.name === "dateOfJoining") ? dobRef : dojRef}
+                      ref={field.ref}
                       type={field.type}
                       name={field.name}
-                      value={employeeData[field.name]}
+                      value={field.value ? field.value : employeeData[field.name]}
                       onChange={handleInputChange}
                       readOnly={field.readOnly || false}
                       required
-                      className={`mt-1 p-2 block w-full border ${errors[field.name] ? "border-red-500" : "border-gray-300"} ${
+                      className={`mt-1 p-2 block w-full border ${
+                        errors[field.name]
+                          ? "border-red-500"
+                          : "border-gray-300"
+                      } ${
                         field.readOnly ? "bg-gray-100 cursor-not-allowed" : ""
                       } rounded-md`}
                     />
-                    {(field.name === "dateOfBirth" || field.name === "dateOfJoining") && (
+                    {(field.name === "dateOfBirth" ||
+                      field.name === "dateOfJoining") && (
                       <i
                         className="fas fa-calendar-alt absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 cursor-pointer"
-                        onClick={() =>
-                          ((field.name === "dateOfBirth" || field.name === "dateOfJoining") ? dobRef : dojRef).current.showPicker()
-                        }
+                        onClick={() => {
+                          if (field.ref && field.ref.current) {
+                            field.ref.current.showPicker();
+                          }
+                        }}
                       ></i>
                     )}
                   </div>
@@ -247,10 +296,17 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
               type="submit"
               className="inline-flex items-center px-6 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500"
             >
-              Add Employee
+              Add {role === "HR" ? "HR" : "Employee"}
             </button>
           </div>
         </form>
+        {showSuccessMessage && (
+          <div className="fixed inset-0 flex items-center justify-center z-50">
+            <div className="bg-green-500 text-white px-6 py-3 rounded-lg shadow-md">
+              {role === "HR" ? "HR" : "Employee"} added successfully!
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -258,14 +314,14 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
 
 export default EmployeeForm;
 
-
-
 // import React, { useState, useEffect, useRef } from "react";
 // import { X } from "lucide-react";
 // import { EmployeeService } from "../../service/employeeService";
 // import axios from "axios";
 // import { AuthService } from "../../service/authService";
 // import "@fortawesome/fontawesome-free/css/all.min.css";
+// import "react-phone-number-input/style.css";
+// import PhoneInput, { isValidPhoneNumber } from "react-phone-number-input";
 
 // const EmployeeForm = ({ onClose, role, onEmployeeAdded }) => {
 //   const [employeeData, setEmployeeData] = useState({
@@ -276,11 +332,10 @@ export default EmployeeForm;
 //     gender: "",
 //     dateOfBirth: "",
 //     designation: "",
-//     jobTitle: "",
 //     dateOfJoining: "",
 //     status: "",
 //     department: "",
-//     role: role || "EMPLOYEE", // Set role based on prop
+//     role: role || "EMPLOYEE",
 //     address: "",
 //     employeeType: "",
 //     password: "",
@@ -292,9 +347,9 @@ export default EmployeeForm;
 
 //   const dobRef = useRef(null);
 //   const dojRef = useRef(null);
+//   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
 
-//   const userManagementLink = import.meta.env.VITE_USER_MANAGEMENT
- 
+//   const userManagementLink = import.meta.env.VITE_USER_MANAGEMENT;
 
 //   useEffect(() => {
 //     const fetchNextEmployeeId = async () => {
@@ -314,17 +369,18 @@ export default EmployeeForm;
 
 //   const validate = () => {
 //     const newErrors = {};
-    
+
 //     const dob = new Date(employeeData.dateOfBirth);
 //     const today = new Date();
 //     const dobYear = dob.getFullYear();
 //     const age = today.getFullYear() - dob.getFullYear();
 //     const ageMonth = today.getMonth() - dob.getMonth();
-//     if (String(dobYear).length !== 4){
-//        newErrors.dateOfBirth  = "Year must be 4 digits only."
+//     if (String(dobYear).length !== 4) {
+//       newErrors.dateOfBirth = "Year must be 4 digits only.";
 //     } else if (age < 18 || age > 55 || (age === 18 && ageMonth < 0)) {
-//       newErrors.dateOfBirth = "Employee minimum and maximum age must be 18 and 55 years old.";
-//     } 
+//       newErrors.dateOfBirth =
+//         "Employee minimum and maximum age must be 18 and 55 years old.";
+//     }
 
 //     const joiningDate = new Date(employeeData.dateOfJoining);
 //     const threeMonthsPast = new Date(today);
@@ -333,16 +389,20 @@ export default EmployeeForm;
 //     threeMonthsPast.setMonth(today.getMonth() - 3);
 //     threeMonthsFuture.setMonth(today.getMonth() + 3);
 
-//     if (String(dojYear).length !== 4){
-//       newErrors.dateOfJoining  = "Year must be 4 digits only."
-//     }else if (joiningDate < threeMonthsPast || joiningDate > threeMonthsFuture) {
+//     if (String(dojYear).length !== 4) {
+//       newErrors.dateOfJoining = "Year must be 4 digits only.";
+//     } else if (
+//       joiningDate < threeMonthsPast ||
+//       joiningDate > threeMonthsFuture
+//     ) {
 //       newErrors.dateOfJoining =
 //         "Date of Joining must be within 3 months past or future.";
 //     }
 
-//     const fullNameRegex = /^[A-Za-z]+ [A-Za-z]+$/;
+//     const fullNameRegex = (/^[A-Za-z]+( [A-Za-z]+){1,3}$/);
 //     if (!fullNameRegex.test(employeeData.fullName)) {
-//       newErrors.fullName = "Full Name must include a first name and a last name separated by a space.";
+//       newErrors.fullName =
+//         "Full Name must include a first name and a last name separated by a space, and can include up to two additional names.";
 //     }
 
 //     const passwordRegex =
@@ -352,10 +412,11 @@ export default EmployeeForm;
 //         "Password must include at least 8 characters, an uppercase letter, a number, and a special character.";
 //     }
 
-//     const phoneRegex = /^\+\d{1,3}\d{7,11}$/;
+
+//     const phoneRegex = /^\+\d{1,3}[6-9]\d{4}\d{5}$/;
 //     if (!phoneRegex.test(employeeData.phoneNumber)) {
 //       newErrors.phoneNumber =
-//         "Phone number must include country code (e.g., +1234567890).";
+//         "Phone number must start with digits 9, 8, 7 or 6 and be in the format country code followed by mobile number.";
 //     }
 
 //     const emailRegex = /^[^\s@]+@[^\s@]+\.com$/;
@@ -369,19 +430,33 @@ export default EmployeeForm;
 //     ) {
 //       newErrors.basicSalary = "Basic salary must be a positive number.";
 //     }
+    
+
+//     const addressRegex = /^[A-Za-z0-9 ,./-]{20,150}$/;
+//     if (!addressRegex.test(employeeData.address)) {
+//       newErrors.address =
+//         "Enter Valid Address";
+//     }
 
 //     setErrors(newErrors);
 //     return Object.keys(newErrors).length === 0;
 //   };
-  
 
 //   const handleInputChange = (e) => {
 //     const { name, value } = e.target;
 //     if (name === "role") return;
 //     setEmployeeData((prevData) => ({
-//          ...prevData,
-//          [name]: value,
-//     }));   
+//       ...prevData,
+//       [name]: value,
+//     }));
+//   };
+
+//   const handlePhoneChange = (value) => {
+    
+//     setEmployeeData((prevData) => ({
+//       ...prevData,
+//       phoneNumber: value?.replace(/\s+/g, "") || "",
+//     }));
     
 //   };
 
@@ -391,24 +466,60 @@ export default EmployeeForm;
 //     if (validate()) {
 //       try {
 //         const response = await axios.post(
-//           `${userManagementLink}/api/hr/register/${role === "HR" ? "hr" : "employee"}`,
+//           `${userManagementLink}/api/hr/register/${
+//             role === "HR" ? "hr" : "employee"
+//           }`,
 //           employeeData,
-//           { 
-//            headers: {
-//             Authorization: `Bearer ${token}`,
+//           {
+//             headers: {
+//               Authorization: `Bearer ${token}`,
 //             },
 //           }
 //         );
-//         onEmployeeAdded(response.data); 
-//         alert("Employee added successfully!");
-//         EmployeeService.addEmployee(employeeData);
-//         onClose(); // Close the form after submission
+//         onEmployeeAdded(response.data);
+//         setShowSuccessMessage(true); 
+//         setTimeout(() => {
+//           setShowSuccessMessage(false); 
+//           onClose(); // Close the modal
+//         }, 2000);
 //       } catch (error) {
-//         console.error("Error adding employee:", error);
-//         alert("Error adding employee");
+//         if (error.response && error.response.status === 409) {
+//           const errorMessage = error.response.data.error;
+//           if (errorMessage.includes("Email")) {
+//             setErrors((prevErrors) => ({
+//               ...prevErrors,
+//               email: "Email already registered",
+//             }));
+//           } else if (errorMessage.includes("Phone")) {
+//             setErrors((prevErrors) => ({
+//               ...prevErrors,
+//               phoneNumber: "Phone number already registered",
+//             }));
+//           }
+//         } else {
+//           console.error("Error adding employee:", error);
+//           alert("An error occurred while adding the employee.");
+//         }
 //       }
 //     }
 //   };
+//   const fields = [
+//     {  label: "Full Name",  type: "text",  name: "fullName",  error: errors.fullName,  },
+//     {  label: "Email", type: "email", name: "email", error: errors.email },
+//     {  label: "Employee Id",  type: "number",  name: "employeeId",  readOnly: true,},
+//     {  label: "Phone Number",  type: "tel",  name: "phoneNumber",  error: errors.phoneNumber,  isPhoneInput: true,},
+//     {  label: "Gender",  type: "select",  name: "gender",  options: ["MALE", "FEMALE", "OTHER"],},
+//     {  label: "Date of Birth",  type: "date",  name: "dateOfBirth",  error: errors.dateOfBirth,  ref: dobRef,},
+//     {  label: "Designation", type: "text", name: "designation" },
+//     {  label: "Date of Joining",  type: "date",  name: "dateOfJoining",  error: errors.dateOfJoining,  ref: dojRef,},
+//     {  label: "Status",  type: "select",  name: "status",  options: ["ACTIVE", "INACTIVE"],},
+//     {  label: "Department",  type: "select",  name: "department",  options: ["React Js", "Java", "DevOps", "HR"],},
+//     {  label: "Employment Type",  type: "select",  name: "employeeType",  options: ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"],},
+//     {  label: "Role",  type: "text",  name: "role",  readOnly: true,  value: [role || employeeData.role],},
+//     {  label: "Basic Salary",  type: "number",  name: "basicSalary",  error: errors.basicSalary,},
+//     {  label: "Address", type: "text", name: "address",  error: errors.address },
+//     {  label: "Password",  type: "password",  name: "password",  error: errors.password,},
+//   ];
 
 //   return (
 //     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto backdrop-blur-sm bg-black/50">
@@ -424,25 +535,7 @@ export default EmployeeForm;
 
 //         <form onSubmit={handleSubmit}>
 //           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-//             {/* Form fields */}
-//             {[
-//               { label: "Full Name", type: "text", name: "fullName", error: errors.fullName },
-//               { label: "Email", type: "email", name: "email", error: errors.email },
-//               { label: "Employee Id", type: "number", name: "employeeId", readOnly: true },
-//               { label: "Phone Number", type: "tel", name: "phoneNumber", error: errors.phoneNumber },
-//               { label: "Gender", type: "select", name: "gender", options: ["MALE", "FEMALE", "OTHER"] },
-//               { label: "Date of Birth", type: "date", name: "dateOfBirth", error: errors.dateOfBirth },
-//               { label: "Designation", type: "text", name: "designation" },
-//               { label: "Job Title", type: "text", name: "jobTitle" },
-//               { label: "Date of Joining", type: "date", name: "dateOfJoining", error: errors.dateOfJoining },
-//               { label: "Status", type: "select", name: "status", options: ["ACTIVE", "INACTIVE"] },
-//               { label: "Department", type: "select", name: "department", options: ["React Js", "Java", "DevOps", "HR"] },
-//               { label: "Employment Type", type: "select", name: "employeeType", options: ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"] },
-//               { label: "Role", type: "text", name: "role", readOnly: true, value: [role || employeeData.role] },
-//               { label: "Basic Salary", type: "number", name: "basicSalary", error: errors.basicSalary },
-//               { label: "Address", type: "text", name: "address" },
-//               { label: "Password", type: "password", name: "password", error: errors.password },
-//             ].map((field, idx) => (
+//             {fields.map((field, idx) => (
 //               <div key={idx}>
 //                 <label className="block text-sm font-medium text-gray-700">
 //                   {field.label}
@@ -453,7 +546,9 @@ export default EmployeeForm;
 //                     value={employeeData[field.name]}
 //                     onChange={handleInputChange}
 //                     required
-//                     className={`mt-1 p-2 block w-full border ${errors[field.name] ? "border-red-500" : "border-gray-300"} rounded-md`}
+//                     className={`mt-1 p-2 block w-full border ${
+//                       errors[field.name] ? "border-red-500" : "border-gray-300"
+//                     } rounded-md`}
 //                   >
 //                     <option value="">Select {field.label}</option>
 //                     {field.options.map((option, idx) => (
@@ -462,26 +557,44 @@ export default EmployeeForm;
 //                       </option>
 //                     ))}
 //                   </select>
+//                 ) : field.isPhoneInput ? (
+//                   <PhoneInput
+//                     international
+//                     defaultCountry="IN"
+//                     placeholder="Enter phone number"
+//                     value={employeeData.phoneNumber}
+//                     onChange={handlePhoneChange}
+//                     className={`mt-1 p-2 block w-full border ${
+//                       errors.phoneNumber ? "border-red-500" : "border-gray-300"
+//                     } rounded-md`}
+//                   />
 //                 ) : (
 //                   <div className="relative">
 //                     <input
-//                       ref={(field.name === "dateOfBirth" || field.name === "dateOfJoining") ? dobRef : dojRef}
+//                       ref={field.ref}
 //                       type={field.type}
 //                       name={field.name}
 //                       value={employeeData[field.name]}
 //                       onChange={handleInputChange}
 //                       readOnly={field.readOnly || false}
 //                       required
-//                       className={`mt-1 p-2 block w-full border ${errors[field.name] ? "border-red-500" : "border-gray-300"} ${
+//                       className={`mt-1 p-2 block w-full border ${
+//                         errors[field.name]
+//                           ? "border-red-500"
+//                           : "border-gray-300"
+//                       } ${
 //                         field.readOnly ? "bg-gray-100 cursor-not-allowed" : ""
 //                       } rounded-md`}
 //                     />
-//                     {(field.name === "dateOfBirth" || field.name === "dateOfJoining") && (
+//                     {(field.name === "dateOfBirth" ||
+//                       field.name === "dateOfJoining") && (
 //                       <i
 //                         className="fas fa-calendar-alt absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 cursor-pointer"
-//                         onClick={() =>
-//                           ((field.name === "dateOfBirth" || field.name === "dateOfJoining") ? dobRef : dojRef).current.showPicker()
-//                         }
+//                         onClick={() => {
+//                           if (field.ref && field.ref.current) {
+//                             field.ref.current.showPicker();
+//                           }
+//                         }}
 //                       ></i>
 //                     )}
 //                   </div>
@@ -504,6 +617,13 @@ export default EmployeeForm;
 //             </button>
 //           </div>
 //         </form>
+//         {showSuccessMessage && (
+//           <div className="fixed inset-0 flex items-center justify-center z-50">
+//             <div className="bg-green-500 text-white px-6 py-3 rounded-lg shadow-md">
+//               Employee added successfully!
+//             </div>
+//           </div>
+//         )}
 //       </div>
 //     </div>
 //   );

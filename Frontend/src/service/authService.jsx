@@ -1,10 +1,15 @@
 // authService.jsx
 
 export const AuthService = {
-    // Fetch user from local storage
+
     getUser: () => {
       const user = localStorage.getItem("user");
-      return user ? JSON.parse(user) : null;
+      if (user) {
+        const parsedUser = JSON.parse(user);
+        // console.log("Retrieved user:", parsedUser);  // For debugging
+        return parsedUser;
+      }
+      return null;
     },
   
     // Fetch token from local storage
@@ -19,10 +24,10 @@ export const AuthService = {
   
     // Save user and token to local storage
     setUser: (userData) => {
-      const { token, ...user } = userData;
-      localStorage.setItem("user", JSON.stringify(user));
+      const { token, employeeId, ...user } = userData;
+      localStorage.setItem("user", JSON.stringify({ ...user, employeeId }));
       localStorage.setItem("token", token);
-      console.log("User set:", user);
+      console.log("User set:", { ...user, employeeId });
     },
   
     // Remove user and token from local storage

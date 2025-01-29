@@ -10,6 +10,7 @@ import EmployeeProfile from "./components/EmpDashboard/EmployeeProfile";
 import EmployeeLeaves from "./components/EmpDashboard/EmployeeLeaves";
 import EmployeeAttendance from "./components/EmpDashboard/EmployeeAttendance";
 import EmployeeList  from "./components/Employee/EmployeeList";
+import Attendance from "./components/leaves/Attendance";
 
 
 function App() {
@@ -23,12 +24,14 @@ function App() {
           <Route path="/admin/dashboard/departments" element={<DepartmentList />}></Route>
           <Route path="/admin/dashboard/employees" element={<EmployeeList />}></Route>
           <Route path="/admin/dashboard/leaves" element={<LeaveList />}></Route>
+          <Route path="/admin/dashboard/attendance" element={<Attendance />}></Route>
         </Route>
         <Route path="/hr/dashboard" element={<HrDashboard />}>
           <Route index element={<AdminSummary />}></Route>
           <Route path="/hr/dashboard/departments" element={<DepartmentList />}></Route>
           <Route path="/hr/dashboard/employees" element={<EmployeeList />}></Route>
           <Route path="/hr/dashboard/leaves" element={<LeaveList />}></Route>
+          <Route path="/hr/dashboard/attendance" element={<Attendance />}></Route>
         </Route>
         <Route path="/employee/dashboard" element={<EmployeeDashboard />}>
           <Route index element={<EmployeeProfile />}></Route>

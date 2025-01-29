@@ -1,49 +1,53 @@
+import { AuthService } from "./authService";
+
 const userManagementLink = import.meta.env.VITE_USER_MANAGEMENT;
 
 export const EmployeeService = {
 
   fetchEmployeesFromDatabase: async () => {
-    try {
-      // Assuming JWT token is stored in localStorage
-      const token = localStorage.getItem('token');
-      if (!token) {
-        console.error('No authorization token found');
-        return;
-      }
-
-      // Fetch employees from the existing endpoint with authorization token
-      const response = await fetch(`${userManagementLink}/api/hr/getAllemployees`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch employees, Response Status: ${response.status}`);
-      }
-
-      const employeesFromDb = await response.json();
-      const existingEmployees = EmployeeService.getEmployees();
-
-      // Merge employees: Only add employees that don't already exist in localStorage
-      const employeesToSave = [
-        ...existingEmployees,
-        ...employeesFromDb.filter(emp => !existingEmployees.some(existingEmp => existingEmp.employeeId === emp.employeeId)),
-      ];
-
-      // Save the merged employees list to localStorage
-      localStorage.setItem('employees', JSON.stringify(employeesToSave));
-      // console.log('Employees fetched from database and saved to localStorage:', employeesToSave);
-
-      // Calculate the last employee ID by finding the maximum employeeId
-      const lastEmployeeId = Math.max(...employeesFromDb.map(emp => emp.employeeId), 1000); // Default to 1000 if no employees
-      // console.log('Last employee ID calculated from the data:', lastEmployeeId);
-
-    } catch (error) {
-      console.error('Error fetching employees:', error);
-    }
+         try {
+           const token = AuthService.getToken();
+           if (!token) {
+             console.error('No authorization token found');
+             return;
+           }
+    
+           const { user } = AuthService.getUserData();
+          const isAdmin = user?.role === 'ADMIN';
+          
+           const endpoint = isAdmin 
+             ? `${userManagementLink}/api/admin/getAllEmployees`
+             : `${userManagementLink}/api/hr/getAllEmployees`;
+    
+           const response = await fetch(endpoint, {
+             method: 'GET',
+             headers: {
+               'Authorization': `Bearer ${token}`,
+               'Content-Type': 'application/json',
+             },
+           });
+          
+           if (!response.ok) {
+             throw new Error(`Failed to fetch employees, Response Status: ${response.status}`);
+           }
+    
+          const employeesFromDb = await response.json();
+         const existingEmployees = EmployeeService.getEmployees();
+  
+           const employeesToSave = [
+             ...existingEmployees,
+             ...employeesFromDb.filter(emp => !existingEmployees.some(existingEmp => existingEmp.employeeId === emp.employeeId)),
+         ];
+    
+           localStorage.setItem('employees', JSON.stringify(employeesToSave));
+    
+           const lastEmployeeId = Math.max(...employeesFromDb.map(emp => emp.employeeId), 1000);
+    
+           return employeesToSave;
+         } catch (error) {
+           console.error('Error fetching employees:', error);
+           throw error;
+        }
   },
 
   // Fetch all employees from localStorage
@@ -76,7 +80,7 @@ export const EmployeeService = {
 
     // Save the updated list of employees to localStorage
     localStorage.setItem("employees", JSON.stringify(updatedEmployees));
-    console.log("Employee added:", { ...employee, id: newId });
+    // console.log("Employee added:", { ...employee, id: newId });
   },
 
   // Add missing `id` to existing employees in localStorage
@@ -89,7 +93,7 @@ export const EmployeeService = {
 
     // Save the updated employees back to localStorage
     localStorage.setItem("employees", JSON.stringify(updatedEmployees));
-    console.log("Updated employees with missing ids:", updatedEmployees);
+    // console.log("Updated employees with missing ids:", updatedEmployees);
   },
 
   // Delete an employee by employeeId and update localStorage
@@ -101,7 +105,7 @@ export const EmployeeService = {
 
     // Update localStorage with the new list
     localStorage.setItem("employees", JSON.stringify(updatedEmployees));
-    console.log(`Employee with ID ${employeeId} deleted.`);
+    // console.log(`Employee with ID ${employeeId} deleted.`);
   },
 
   // Update an existing employee by employeeId and save changes to localStorage
@@ -113,7 +117,7 @@ export const EmployeeService = {
 
     // Update localStorage
     localStorage.setItem("employees", JSON.stringify(updatedEmployees));
-    console.log(`Employee with ID ${employeeId} updated.`);
+    // console.log(`Employee with ID ${employeeId} updated.`);
   },
 
   // Fetch a single employee by employeeId from localStorage

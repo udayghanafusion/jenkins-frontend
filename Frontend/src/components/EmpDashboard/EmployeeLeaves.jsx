@@ -4,10 +4,10 @@ import { AuthService } from "../../service/authService";
 import { Calendar } from "lucide-react";
 
 export default function EmployeeLeaves() {
-  const { user } = AuthService.getUserData(); // Fetch user from AuthService
-  const [leaves, setLeaves] = useState([]); // State to hold user-specific leaves
-  const [leaveBalance, setLeaveBalance] = useState({}); // State to hold leave balance
-  const [showForm, setShowForm] = useState(false); // Toggle leave form visibility
+  const { user, isAuthenticated } = AuthService.getUserData();
+  const [leaves, setLeaves] = useState([]);
+  const [leaveBalance, setLeaveBalance] = useState({});
+  const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
     type: "",
     startDate: "",
@@ -15,42 +15,60 @@ export default function EmployeeLeaves() {
     reason: "",
   });
 
-  // Fetch leaves and leave balance on component mount
+  // Redirect unauthenticated users to login
   useEffect(() => {
-    if (user) {
-      LeaveService.getLeaves()
-        .then((userLeaves) => {
-          const filteredLeaves = userLeaves.filter((leave) => leave.employeeId === user.id);
-          const currentLeaveBalance = LeaveService.getLeaveBalance();
-          // Only update state if data has changed
-          setLeaves((prevLeaves) => (JSON.stringify(prevLeaves) !== JSON.stringify(filteredLeaves) ? filteredLeaves : prevLeaves));
-          setLeaveBalance((prevBalance) =>
-            JSON.stringify(prevBalance) !== JSON.stringify(currentLeaveBalance) ? currentLeaveBalance : prevBalance
-          );
-        })
-        .catch(() => {
-          console.error("Error fetching leaves.");
-        });
+    if (!isAuthenticated) {
+      console.error("User is not authenticated. Redirecting to login...");
+      window.location.href = "/login"; // Redirect to login page
     }
+  }, [isAuthenticated]);
+
+  // Fetch leaves and leave balance
+  useEffect(() => {
+    const fetchLeavesAndBalance = async () => {
+      if (user) {
+        try {
+          const userLeaves = await LeaveService.employee.getLeaves();
+          const currentLeaveBalance = await LeaveService.employee.getLeaveBalance();
+          setLeaves(userLeaves);
+          setLeaveBalance(currentLeaveBalance);
+        } catch (error) {
+          console.error("Error fetching leaves or leave balance:", error.response?.data || error.message);
+        }
+      }
+    };
+    fetchLeavesAndBalance();
   }, [user]);
 
-  // Handle form submission
-  const handleSubmit = (e) => {
+  // Handle leave request submission
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (user) {
-      const newLeave = {
-        ...formData,
-        employeeId: user.id,
-        employeeName: user.name,
-        status: "Pending", // Default status
-      };
 
-      LeaveService.addLeave(newLeave); // Add leave via service
-      LeaveService.getLeaves().then((updatedLeaves) => {
-        setLeaves(updatedLeaves.filter((leave) => leave.employeeId === user.id)); // Refresh leaves
-      });
+    const today = new Date().toISOString().split("T")[0];
+    if (formData.startDate <= today || formData.endDate <= today) {
+      console.error("Start and end dates must be in the future.");
+      return;
+    }
+
+    try {
+      const newLeave = {
+        employeeId: user.employeeId, // Use employeeId from user data
+        leaveType: formData.type,
+        startDate: formData.startDate,
+        endDate: formData.endDate,
+        reason: formData.reason,
+      };
+      await LeaveService.employee.applyLeave(newLeave);
+      console.log("leave req:", newLeave)
+
+      // Fetch updated leaves after submission
+      const updatedLeaves = await LeaveService.employee.getLeaves();
+      setLeaves(updatedLeaves);
+
       setFormData({ type: "", startDate: "", endDate: "", reason: "" });
       setShowForm(false);
+    } catch (error) {
+      console.error("Error submitting leave request:", error.response?.data || error.message);
     }
   };
 
@@ -72,15 +90,15 @@ export default function EmployeeLeaves() {
         <div className="grid grid-cols-3 gap-4">
           <div className="bg-blue-100 p-4 rounded-lg">
             <p className="text-sm text-blue-800">Sick Leave</p>
-            <p className="text-2xl font-bold text-blue-600">{leaveBalance.sickLeave} days</p>
+            <p className="text-2xl font-bold text-blue-600">{leaveBalance.sickLeave || 0} days</p>
           </div>
           <div className="bg-green-100 p-4 rounded-lg">
             <p className="text-sm text-green-800">Casual Leave</p>
-            <p className="text-2xl font-bold text-green-600">{leaveBalance.casualLeave} days</p>
+            <p className="text-2xl font-bold text-green-600">{leaveBalance.casualLeave || 0} days</p>
           </div>
           <div className="bg-yellow-100 p-4 rounded-lg">
             <p className="text-sm text-yellow-800">Floater Leave</p>
-            <p className="text-2xl font-bold text-yellow-600">{leaveBalance.floaterLeave} days</p>
+            <p className="text-2xl font-bold text-yellow-600">{leaveBalance.floaterLeave || 0} days</p>
           </div>
         </div>
       </div>
@@ -98,12 +116,11 @@ export default function EmployeeLeaves() {
                 onChange={(e) => setFormData({ ...formData, type: e.target.value })}
               >
                 <option value="">Select Type</option>
-                <option value="Sick Leave">Sick Leave</option>
-                <option value="Casual Leave">Casual Leave</option>
-                <option value="Floater Leave">Floater Leave</option>
+                <option value="SICK_LEAVE">Sick Leave</option>
+                <option value="PAID_LEAVE">Casual Leave</option>
+                <option value="FLOATER_LEAVE">Floater Leave</option>
               </select>
             </div>
-
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">Start Date</label>
@@ -126,7 +143,6 @@ export default function EmployeeLeaves() {
                 />
               </div>
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700">Reason</label>
               <textarea
@@ -137,7 +153,6 @@ export default function EmployeeLeaves() {
                 onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
               />
             </div>
-
             <div className="flex justify-end space-x-3">
               <button
                 type="button"
@@ -157,8 +172,8 @@ export default function EmployeeLeaves() {
         </div>
       )}
 
-      {/* Leave Requests Section */}
-      <div className="grid gap-6">
+      {/* Leave History */}
+      <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
         {leaves.length > 0 ? (
           leaves.map((leave) => (
             <div key={leave.id} className="bg-white rounded-lg shadow-lg p-6">
@@ -177,9 +192,9 @@ export default function EmployeeLeaves() {
                 </div>
                 <span
                   className={`flex justify-center items-center px-4 py-1 rounded-full text-sm font-semibold tracking-wide shadow-md transition-transform transform hover:scale-105 ${
-                    leave.status === "Pending"
+                    leave.status === "PENDING"
                       ? "bg-gradient-to-r from-yellow-400 to-yellow-500 text-yellow-900"
-                      : leave.status === "Approved"
+                      : leave.status === "APPROVED"
                       ? "bg-gradient-to-r from-green-400 to-green-500 text-green-900"
                       : "bg-gradient-to-r from-red-400 to-red-500 text-red-900"
                   }`}
@@ -198,14 +213,20 @@ export default function EmployeeLeaves() {
 }
 
 
+
+
 // import React, { useState, useEffect } from "react";
 // import { LeaveService } from "../../service/leaveService";
-// import { AuthService } from "../../service/authService"; 
+// import { AuthService } from "../../service/authService";
 // import { Calendar } from "lucide-react";
 
 // export default function EmployeeLeaves() {
-//   const { user } = AuthService.getUserData(); // Get user data from AuthService
-//   const { leaves, addLeave, leaveBalance } = LeaveService(); // Get leave store methods
+//   const { user } = AuthService.getUserData();
+//   console.log("AuthService.getUserData:", AuthService.getUserData());
+//   console.log("User Data:", user);
+// console.log("Employee ID:", user?.employeeId);
+//   const [leaves, setLeaves] = useState([]);
+//   const [leaveBalance, setLeaveBalance] = useState({});
 //   const [showForm, setShowForm] = useState(false);
 //   const [formData, setFormData] = useState({
 //     type: "",
@@ -214,29 +235,71 @@ export default function EmployeeLeaves() {
 //     reason: "",
 //   });
 
-//   // Filter leaves for the current user
-//   const userLeaves = user ? leaves.filter((leave) => leave.employeeId === user.id) : [];
+//   useEffect(() => {
+//     const fetchLeavesAndBalance = async () => {
+//       if (user) {
+//         try {
+//           const userLeaves = await LeaveService.employee.getLeaves();
+//           const filteredLeaves = userLeaves.filter((leave) => leave.employeeId === user.id);
+//           const currentLeaveBalance = await LeaveService.getLeaveBalance();
+//           setLeaves(filteredLeaves);
+//           setLeaveBalance(currentLeaveBalance);
+//         } catch (error) {
+//           console.error("Error fetching leaves or leave balance:", error);
+//         }
+//       }
+//     };
+//     fetchLeavesAndBalance();
+//   }, [user]);
 
-//   const handleSubmit = (e) => {
+//   const handleSubmit = async (e) => {
 //     e.preventDefault();
-//     if (user) {
-//       const newLeave = {
-//         ...formData,
-//         employeeId: user.id,
-//         employeeName: user.name,
-//         status: "Pending", // Default status
-//       };
 
-//       addLeave(newLeave); // Add the leave request to the store
+//     const today = new Date().toISOString().split("T")[0];
+//     if (formData.startDate <= today || formData.endDate <= today) {
+//       console.error("Start and end dates must be in the future.");
+//       return;
+//     }
+
+//     try {
+//       const newLeave = {
+//         employeeId: user.employeeId,
+//         leaveType: formData.type,
+//         startDate: formData.startDate,
+//         endDate: formData.endDate,
+//         reason: formData.reason,
+//       };
+//       console.log("Leave req:", newLeave)
+//       await LeaveService.employee.applyLeave(newLeave);
+
+//       const updatedLeaves = await LeaveService.employee.getLeaves();
+//       setLeaves(updatedLeaves.filter((leave) => leave.employeeId === user.id));
 
 //       setFormData({ type: "", startDate: "", endDate: "", reason: "" });
 //       setShowForm(false);
+//     } catch (error) {
+//       console.error("Error submitting leave request:", error.response?.data || error.message);
 //     }
 //   };
 
-//   useEffect(() => {
-//     console.log("Leaves updated:", leaves);
-//   }, [leaves]);
+
+//   const leaveTypeStyles = {
+//     SICK_LEAVE: {
+//         background: 'bg-blue-100',
+//         text: 'text-blue-800',
+//         font: 'text-blue-600',
+//     },
+//     CASUAL_LEAVE: {
+//         background: 'bg-green-100',
+//         text: 'text-green-800',
+//         font: 'text-green-600',
+//     },
+//     FLOATER_LEAVE: {
+//         background: 'bg-yellow-100',
+//         text: 'text-yellow-800',
+//         font: 'text-yellow-600',
+//     },
+// };
 
 //   return (
 //     <div className="p-6 bg-gray-100 min-h-screen">
@@ -250,7 +313,18 @@ export default function EmployeeLeaves() {
 //         </button>
 //       </div>
 
-//       {/* Leave Balance Section */}
+//       {/* <div className="mb-6 bg-white p-6 rounded-lg shadow-xl">
+//     <h3 className="text-lg font-semibold text-gray-800 mb-4">Leave Balance</h3>
+//     <div className="grid grid-cols-3 gap-4">
+//         {(Array.isArray(leaveBalance) ? leaveBalance : []).map((balance)  => (
+//             <div key={balance.leaveType} className={`p-4 rounded-lg ${leaveTypeStyles[balance.leaveType].background}`}>
+//                 <p className={`text-sm ${leaveTypeStyles[balance.leaveType].text}`}>{balance.leaveType}</p>
+//                 <p className={`text-2xl font-bold ${leaveTypeStyles[balance.leaveType].font}`}>{balance.remainingLeaves} days</p>
+//             </div>
+//         ))}
+//     </div>
+// </div> */}
+
 //       <div className="mb-6 bg-white p-6 rounded-lg shadow-xl">
 //         <h3 className="text-lg font-semibold text-gray-800 mb-4">Leave Balance</h3>
 //         <div className="grid grid-cols-3 gap-4">
@@ -269,7 +343,6 @@ export default function EmployeeLeaves() {
 //         </div>
 //       </div>
 
-//       {/* Leave Request Form */}
 //       {showForm && (
 //         <div className="mb-6 bg-white p-6 rounded-lg shadow-xl">
 //           <form onSubmit={handleSubmit} className="space-y-4">
@@ -282,12 +355,11 @@ export default function EmployeeLeaves() {
 //                 onChange={(e) => setFormData({ ...formData, type: e.target.value })}
 //               >
 //                 <option value="">Select Type</option>
-//                 <option value="Sick Leave">Sick Leave</option>
-//                 <option value="Casual Leave">Casual Leave</option>
-//                 <option value="Floater Leave">Floater Leave</option>
+//                 <option value="SICK_LEAVE">Sick Leave</option>
+//                 <option value="PAID_LEAVE">Casual Leave</option>
+//                 <option value="FLOATER_LEAVE">Floater Leave</option>
 //               </select>
 //             </div>
-
 //             <div className="grid grid-cols-2 gap-4">
 //               <div>
 //                 <label className="block text-sm font-medium text-gray-700">Start Date</label>
@@ -310,7 +382,6 @@ export default function EmployeeLeaves() {
 //                 />
 //               </div>
 //             </div>
-
 //             <div>
 //               <label className="block text-sm font-medium text-gray-700">Reason</label>
 //               <textarea
@@ -321,7 +392,6 @@ export default function EmployeeLeaves() {
 //                 onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
 //               />
 //             </div>
-
 //             <div className="flex justify-end space-x-3">
 //               <button
 //                 type="button"
@@ -341,10 +411,9 @@ export default function EmployeeLeaves() {
 //         </div>
 //       )}
 
-//       {/* Leave Requests Section */}
 //       <div className="grid gap-6">
-//         {userLeaves.length > 0 ? (
-//           userLeaves.map((leave) => (
+//         {leaves.length > 0 ? (
+//           leaves.map((leave) => (
 //             <div key={leave.id} className="bg-white rounded-lg shadow-lg p-6">
 //               <div className="flex justify-between">
 //                 <div>
