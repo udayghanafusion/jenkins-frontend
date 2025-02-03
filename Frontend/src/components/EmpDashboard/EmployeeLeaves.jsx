@@ -87,7 +87,7 @@ export default function EmployeeLeaves() {
       {/* Leave Balance Section */}
       <div className="mb-6 bg-white p-6 rounded-lg shadow-xl">
         <h3 className="text-lg font-semibold text-gray-800 mb-4">Leave Balance</h3>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 gap-4">
           <div className="bg-blue-100 p-4 rounded-lg">
             <p className="text-sm text-blue-800">Sick Leave</p>
             <p className="text-2xl font-bold text-blue-600">{leaveBalance.sickLeave || 0} days</p>
@@ -96,10 +96,10 @@ export default function EmployeeLeaves() {
             <p className="text-sm text-green-800">Casual Leave</p>
             <p className="text-2xl font-bold text-green-600">{leaveBalance.casualLeave || 0} days</p>
           </div>
-          <div className="bg-yellow-100 p-4 rounded-lg">
+          {/* <div className="bg-yellow-100 p-4 rounded-lg">
             <p className="text-sm text-yellow-800">Floater Leave</p>
             <p className="text-2xl font-bold text-yellow-600">{leaveBalance.floaterLeave || 0} days</p>
-          </div>
+          </div> */}
         </div>
       </div>
 
@@ -118,7 +118,7 @@ export default function EmployeeLeaves() {
                 <option value="">Select Type</option>
                 <option value="SICK_LEAVE">Sick Leave</option>
                 <option value="PAID_LEAVE">Casual Leave</option>
-                <option value="FLOATER_LEAVE">Floater Leave</option>
+                {/* <option value="FLOATER_LEAVE">Floater Leave</option> */}
               </select>
             </div>
             <div className="grid grid-cols-2 gap-4">

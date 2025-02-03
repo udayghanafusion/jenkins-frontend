@@ -11,6 +11,8 @@ import EmployeeLeaves from "./components/EmpDashboard/EmployeeLeaves";
 import EmployeeAttendance from "./components/EmpDashboard/EmployeeAttendance";
 import EmployeeList  from "./components/Employee/EmployeeList";
 import Attendance from "./components/leaves/Attendance";
+import TemporarayAdminDashboard from "./pages/TemporarayAdminDashboard";
+import AccessManagement from "./components/Dashboard/AccessManagement";
 
 
 function App() {
@@ -21,17 +23,28 @@ function App() {
         <Route path="/login" element={<Login />}></Route>
         <Route path="/admin/dashboard" element={<AdminDashboard />}>
           <Route index element={<AdminSummary />}></Route>
+          <Route path="/admin/dashboard/profile" element={<EmployeeProfile />}></Route>
           <Route path="/admin/dashboard/departments" element={<DepartmentList />}></Route>
           <Route path="/admin/dashboard/employees" element={<EmployeeList />}></Route>
           <Route path="/admin/dashboard/leaves" element={<LeaveList />}></Route>
           <Route path="/admin/dashboard/attendance" element={<Attendance />}></Route>
+          <Route path="/admin/dashboard/access" element={<AccessManagement />}></Route>
         </Route>
         <Route path="/hr/dashboard" element={<HrDashboard />}>
           <Route index element={<AdminSummary />}></Route>
+          <Route path="/hr/dashboard/profile" element={<EmployeeProfile />}></Route>
           <Route path="/hr/dashboard/departments" element={<DepartmentList />}></Route>
           <Route path="/hr/dashboard/employees" element={<EmployeeList />}></Route>
           <Route path="/hr/dashboard/leaves" element={<LeaveList />}></Route>
           <Route path="/hr/dashboard/attendance" element={<Attendance />}></Route>
+        </Route>
+        <Route path="/temporary/admin/dashboard" element={<TemporarayAdminDashboard/>}>
+          <Route index element={<AdminSummary />}></Route>
+          <Route path="/temporary/admin/dashboard/profile" element={<EmployeeProfile />}></Route>
+          <Route path="/temporary/admin/dashboard/departments" element={<DepartmentList />}></Route>
+          <Route path="/temporary/admin/dashboard/employees" element={<EmployeeList />}></Route>
+          <Route path="/temporary/admin/dashboard/leaves" element={<LeaveList />}></Route>
+          <Route path="/temporary/admin/dashboard/attendance" element={<Attendance />}></Route>
         </Route>
         <Route path="/employee/dashboard" element={<EmployeeDashboard />}>
           <Route index element={<EmployeeProfile />}></Route>

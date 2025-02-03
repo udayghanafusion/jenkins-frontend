@@ -5,7 +5,10 @@ const userManagementLink = import.meta.env.VITE_USER_MANAGEMENT
 
 // Base configuration for axios
 const api = axios.create({
-  baseURL: `${userManagementLink}/api`, // Base URL for your API
+  baseURL: `${userManagementLink}/api`, 
+  headers: {
+    "Content-Type": "application/json",
+    },
 });
 
 // Retrieve the token from localStorage

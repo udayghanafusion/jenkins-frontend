@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { FaBuilding, FaTachometerAlt, FaUsers, FaCalendarAlt, FaMoneyBillWave, FaCogs, FaAccessibleIcon, FaUniversalAccess, FaLockOpen, FaKey, FaShieldAlt, FaClock } from "react-icons/fa";
+import { FaBuilding, FaTachometerAlt, FaUsers, FaUser, FaCalendarAlt, FaMoneyBillWave, FaCogs, FaAccessibleIcon, FaUniversalAccess, FaLockOpen, FaKey, FaShieldAlt, FaClock } from "react-icons/fa";
 
 const AdminSidebar = () => {
   return (
@@ -9,6 +9,14 @@ const AdminSidebar = () => {
         <h3 className="text-2xl text-center font-serif">HRMS</h3>
       </div>
       <div className="px-4">
+        {/* <NavLink
+          to="/admin/dashboard/profile"
+          className={({isActive}) => `${isActive ? "bg-teal-500" : " "} flex items-center space-x-4 py-2.5 px-4 rounded`}
+          end         
+        >
+          <FaUser />
+          <span>Profile</span>
+        </NavLink> */}
         <NavLink
           to="/admin/dashboard"
           className={({isActive}) => `${isActive ? "bg-teal-500" : " "} flex items-center space-x-4 py-2.5 px-4 rounded`}
@@ -46,8 +54,8 @@ const AdminSidebar = () => {
           <span>Attendance</span>
         </NavLink>
         <NavLink
-          to="/admin/dashboard"
-          className="flex items-center space-x-4 py-2.5 px-4 rounded"
+          to="/admin/dashboard/access"
+          className={({isActive}) => `${isActive ? "bg-teal-500" : " "} flex items-center space-x-4 py-2.5 px-4 rounded`}
         >
           <FaShieldAlt />
           <span>Access</span>

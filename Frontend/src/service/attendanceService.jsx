@@ -33,4 +33,24 @@ export const AttendanceService = {
     }
     return response.json();
   },
+
+  getAllAttendance: async (date) => {
+    const response = await fetch(
+      `${attendanceServiceLink}/api/hr/attendance?date=${date}`
+    );
+    if (!response.ok) {
+      throw new Error("Failed to fetch all attendance records.");
+    }
+    return response.json();
+  },
+
+  getAllAttendanceSummary: async (startDate, endDate) => {
+    const response = await fetch(
+      `${attendanceServiceLink}/api/hr/attendance/summary?startDate=${startDate}&endDate=${endDate}`
+    );
+    if (!response.ok) {
+      throw new Error("Failed to fetch all attendance summaries.");
+    }
+    return response.json();
+  },
 };

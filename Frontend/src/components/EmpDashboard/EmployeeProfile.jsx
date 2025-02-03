@@ -11,6 +11,7 @@ export default function EmployeeProfile() {
 
   const employeeManagementLink = import.meta.env.VITE_EMPLOYEE_MANAGEMENT;
 
+
   // Memoize the fetchEmployeeDetails function
   const fetchEmployeeDetails = useCallback(async () => {
     if (!user?.employeeId) {

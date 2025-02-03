@@ -39,7 +39,7 @@ export const EmployeeService = {
              ...employeesFromDb.filter(emp => !existingEmployees.some(existingEmp => existingEmp.employeeId === emp.employeeId)),
          ];
     
-           localStorage.setItem('employees', JSON.stringify(employeesToSave));
+          localStorage.setItem('employees', JSON.stringify(employeesToSave));
     
            const lastEmployeeId = Math.max(...employeesFromDb.map(emp => emp.employeeId), 1000);
     

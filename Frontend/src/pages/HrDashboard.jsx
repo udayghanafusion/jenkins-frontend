@@ -1,5 +1,5 @@
 import React from 'react'
-import HrSidebar from '../components/DashboardHr/HrSideBar'
+import HrSidebar from '../components/Dashboard/HrSideBar'
 import Navbar from '../components/Dashboard/Navbar'
 import { Outlet } from 'react-router-dom'
 

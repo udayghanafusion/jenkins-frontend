@@ -203,12 +203,12 @@ export default function EmployeeList() {
                     >
                       <Pencil className="h-5 w-5" />
                     </button>
-                    <button
+                    {/* <button
                       onClick={() => handleDeleteEmployee(employee.id)}
                       className="text-red-600 hover:text-red-800"
                     >
                       <Trash2 className="h-5 w-5" />
-                    </button>
+                    </button> */}
                   </div>
                 </td>
               </tr>

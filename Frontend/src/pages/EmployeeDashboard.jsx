@@ -2,7 +2,7 @@ import React from 'react'
 import EmpSidebar from '../components/EmpDashboard/EmpSidebar'
 import Navbar from '../components/Dashboard/Navbar'
 import { Outlet } from 'react-router-dom'
-import EmployeeProfile from '../components/EmpDashboard/EmployeeProfile'
+
 
 const EmployeeDashboard = () => {
   return (

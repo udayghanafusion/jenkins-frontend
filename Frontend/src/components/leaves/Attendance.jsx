@@ -1,88 +1,136 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import { AttendanceService } from "../../service/attendanceService";
 
 const Attendance = () => {
   const [attendanceData, setAttendanceData] = useState([]);
-  const [selectedDate, setSelectedDate] = useState("");
+  const [selectedDate, setSelectedDate] = useState(getTodayDate());
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const recordsPerPage = 5;
 
   useEffect(() => {
-    if (selectedDate) {
-      fetchAttendance(selectedDate);
-    }
-  }, [selectedDate]);
+    fetchAttendance(selectedDate);
+  }, []);
 
   const fetchAttendance = async (date) => {
     try {
-      const response = await axios.get(`http://localhost:8080/api/hr/attendance`, {
-        params: { date },
-      });
-      setAttendanceData(response.data);
+      const data = await AttendanceService.getAllAttendance(date);
+      setAttendanceData(data);
+      setCurrentPage(1);
       setError(null);
     } catch (err) {
       setError("Failed to fetch attendance. Please check the date and try again.");
     }
   };
 
-  const handleDateChange = (e) => {
-    setSelectedDate(e.target.value);
-  };
+  // Helper function to get today's date in YYYY-MM-DD format
+  function getTodayDate() {
+    return new Date().toISOString().split("T")[0];
+  }
+
+  // Pagination Logic
+  const lastIndex = currentPage * recordsPerPage;
+  const firstIndex = lastIndex - recordsPerPage;
+  const currentRecords = attendanceData.slice(firstIndex, lastIndex);
+  const totalPages = Math.ceil(attendanceData.length / recordsPerPage);
 
   return (
-    <div style={{ padding: "20px", fontFamily: "Arial, sans-serif" }}>
-      <div style={{ maxWidth: "800px", margin: "0 auto", boxShadow: "0 4px 8px rgba(0, 0, 0, 0.1)", padding: "20px", borderRadius: "8px", backgroundColor: "#fff" }}>
-        <h1 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "20px" }}>Attendance Management</h1>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center", marginBottom: "20px" }}>
+    <div className="p-6 bg-gray-100 min-h-screen">
+      <div className="max-w-7xl mx-auto bg-white shadow-lg rounded-lg p-6">
+        <h1 className="text-2xl font-bold mb-4 text-gray-700">Attendance Management</h1>
+
+        {/* Date Picker & Fetch Button */}
+        <div className="flex gap-4 mb-6">
           <input
             type="date"
             value={selectedDate}
-            onChange={handleDateChange}
-            style={{ padding: "10px", border: "1px solid #ccc", borderRadius: "4px", flex: "1" }}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="p-2 border border-gray-300 rounded w-60 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
             onClick={() => fetchAttendance(selectedDate)}
-            style={{ padding: "10px 20px", backgroundColor: "#007BFF", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer" }}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded shadow"
           >
             Fetch Attendance
           </button>
         </div>
-        {error && <p style={{ color: "red", marginBottom: "20px" }}>{error}</p>}
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ backgroundColor: "#f9f9f9", textAlign: "left" }}>
-              <th style={{ padding: "10px", border: "1px solid #ddd" }}>Employee ID</th>
-              <th style={{ padding: "10px", border: "1px solid #ddd" }}>Check-In Time</th>
-              <th style={{ padding: "10px", border: "1px solid #ddd" }}>Check-Out Time</th>
-              <th style={{ padding: "10px", border: "1px solid #ddd" }}>Work Description</th>
-              <th style={{ padding: "10px", border: "1px solid #ddd" }}>Working Hours</th>
-              <th style={{ padding: "10px", border: "1px solid #ddd" }}>Date</th>
-              <th style={{ padding: "10px", border: "1px solid #ddd" }}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {attendanceData.length > 0 ? (
-              attendanceData.map((record, index) => (
-                <tr key={index} style={{ borderBottom: "1px solid #ddd" }}>
-                  <td style={{ padding: "10px", border: "1px solid #ddd" }}>{record.employeeId}</td>
-                  <td style={{ padding: "10px", border: "1px solid #ddd" }}>{new Date(record.checkInTime).toLocaleString()}</td>
-                  <td style={{ padding: "10px", border: "1px solid #ddd" }}>{new Date(record.checkOutTime).toLocaleString()}</td>
-                  <td style={{ padding: "10px", border: "1px solid #ddd" }}>{record.workDescription}</td>
-                  <td style={{ padding: "10px", border: "1px solid #ddd" }}>{record.workingHours.toFixed(2)}</td>
-                  <td style={{ padding: "10px", border: "1px solid #ddd" }}>{new Date(record.date).toLocaleDateString()}</td>
-                  <td style={{ padding: "10px", border: "1px solid #ddd" }}>{record.status}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="7" style={{ textAlign: "center", padding: "10px" }}>No attendance records found.</td>
+
+        {/* Error Message */}
+        {error && <p className="text-red-500 mb-4">{error}</p>}
+
+        {/* Attendance Table with Scroll */}
+        <div className="overflow-x-auto">
+          <table className="min-w-[1000px] w-full border-collapse border border-gray-300">
+            <thead className="bg-gray-200">
+              <tr className="text-left">
+                <th className="p-3 border w-32">Employee ID</th>
+                <th className="p-3 border w-40">Check-In Time</th>
+                <th className="p-3 border w-40">Check-Out Time</th>
+                <th className="p-3 border w-52">Work Description</th>
+                <th className="p-3 border w-28">Working Hours</th>
+                <th className="p-3 border w-28">Date</th>
+                <th className="p-3 border w-28">Status</th>
+                <th className="p-3 border w-32">Department</th>
+                <th className="p-3 border w-32">Designation</th>
+                <th className="p-3 border w-52">Remarks</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {currentRecords.length > 0 ? (
+                currentRecords.map((record, index) => (
+                  <tr key={index} className="border hover:bg-gray-100">
+                    <td className="p-3 border">{record.employeeId}</td>
+                    <td className="p-3 border">{record.checkInTime ? new Date(record.checkInTime).toLocaleString() : "N/A"}</td>
+                    <td className="p-3 border">{record.checkOutTime ? new Date(record.checkOutTime).toLocaleString() : "N/A"}</td>
+                    <td className="p-3 border">{record.workDescription || "N/A"}</td>
+                    <td className="p-3 border">{record.workingHours ? record.workingHours.toFixed(2) : "N/A"}</td>
+                    <td className="p-3 border">{record.date ? new Date(record.date).toLocaleDateString() : "N/A"}</td>
+                    <td className="p-3 border">{record.status || "N/A"}</td>
+                    <td className="p-3 border">{record.department || "N/A"}</td>
+                    <td className="p-3 border">{record.designation || "N/A"}</td>
+                    <td className="p-3 border">{record.remarks || "N/A"}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="10" className="text-center p-4">No attendance records found.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination Controls */}
+        {attendanceData.length > 5 && (
+          <div className="flex justify-between items-center mt-4">
+            <button
+              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
+              className={`px-4 py-2 rounded ${
+                currentPage === 1 ? "bg-gray-300 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 text-white"
+              }`}
+            >
+              Previous
+            </button>
+
+            <span className="text-gray-700">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+              disabled={currentPage === totalPages}
+              className={`px-4 py-2 rounded ${
+                currentPage === totalPages ? "bg-gray-300 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 text-white"
+              }`}
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
 };
 
 export default Attendance;
-
