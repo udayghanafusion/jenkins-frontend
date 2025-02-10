@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const userManagementLink = import.meta.env.VITE_USER_MANAGEMENT
-
+console.log("User Management URL:", userManagementLink);
 
 // Base configuration for axios
 const api = axios.create({

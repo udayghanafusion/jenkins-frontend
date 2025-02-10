@@ -13,6 +13,9 @@ import EmployeeList  from "./components/Employee/EmployeeList";
 import Attendance from "./components/leaves/Attendance";
 import TemporarayAdminDashboard from "./pages/TemporarayAdminDashboard";
 import AccessManagement from "./components/Dashboard/AccessManagement";
+import ChangePassword from "./components/EmpDashboard/ChangePassword";
+import AssetTracking from "./components/Dashboard/AssetTracking";
+
 
 
 function App() {
@@ -29,6 +32,7 @@ function App() {
           <Route path="/admin/dashboard/leaves" element={<LeaveList />}></Route>
           <Route path="/admin/dashboard/attendance" element={<Attendance />}></Route>
           <Route path="/admin/dashboard/access" element={<AccessManagement />}></Route>
+          <Route path="/admin/dashboard/assets" element={<AssetTracking />}></Route>
         </Route>
         <Route path="/hr/dashboard" element={<HrDashboard />}>
           <Route index element={<AdminSummary />}></Route>
@@ -37,6 +41,7 @@ function App() {
           <Route path="/hr/dashboard/employees" element={<EmployeeList />}></Route>
           <Route path="/hr/dashboard/leaves" element={<LeaveList />}></Route>
           <Route path="/hr/dashboard/attendance" element={<Attendance />}></Route>
+          <Route path="/hr/dashboard/assets" element={<AssetTracking />}></Route>
         </Route>
         <Route path="/temporary/admin/dashboard" element={<TemporarayAdminDashboard/>}>
           <Route index element={<AdminSummary />}></Route>
@@ -50,6 +55,7 @@ function App() {
           <Route index element={<EmployeeProfile />}></Route>
           <Route path="/employee/dashboard/leaves" element={<EmployeeLeaves />}></Route>
           <Route path="/employee/dashboard/attendance" element={<EmployeeAttendance />}></Route>
+          <Route path="/employee/dashboard/Change-password" element={<ChangePassword />}></Route>
         </Route>
     </Routes>
     </BrowserRouter>
