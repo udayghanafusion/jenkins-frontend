@@ -39,7 +39,7 @@ export const EmployeeService = {
              ...employeesFromDb.filter(emp => !existingEmployees.some(existingEmp => existingEmp.employeeId === emp.employeeId)),
          ];
     
-          localStorage.setItem('employees', JSON.stringify(employeesToSave));
+         sessionStorage.setItem('employees', JSON.stringify(employeesToSave));
     
            const lastEmployeeId = Math.max(...employeesFromDb.map(emp => emp.employeeId), 1000);
     
@@ -52,7 +52,7 @@ export const EmployeeService = {
 
   // Fetch all employees from localStorage
   getEmployees: () => {
-    const employees = localStorage.getItem("employees");
+    const employees = sessionStorage.getItem("employees");
     return employees ? JSON.parse(employees) : [];
   },
 
@@ -79,7 +79,7 @@ export const EmployeeService = {
     const updatedEmployees = [...employees, { ...employee, id: newId }];
 
     // Save the updated list of employees to localStorage
-    localStorage.setItem("employees", JSON.stringify(updatedEmployees));
+    sessionStorage.setItem("employees", JSON.stringify(updatedEmployees));
     // console.log("Employee added:", { ...employee, id: newId });
   },
 
@@ -92,7 +92,7 @@ export const EmployeeService = {
     }));
 
     // Save the updated employees back to localStorage
-    localStorage.setItem("employees", JSON.stringify(updatedEmployees));
+    sessionStorage.setItem("employees", JSON.stringify(updatedEmployees));
     // console.log("Updated employees with missing ids:", updatedEmployees);
   },
 
@@ -104,8 +104,7 @@ export const EmployeeService = {
     );
 
     // Update localStorage with the new list
-    localStorage.setItem("employees", JSON.stringify(updatedEmployees));
-    // console.log(`Employee with ID ${employeeId} deleted.`);
+    sessionStorage.setItem("employees", JSON.stringify(updatedEmployees));
   },
 
   // Update an existing employee by employeeId and save changes to localStorage
@@ -116,7 +115,7 @@ export const EmployeeService = {
     );
 
     // Update localStorage
-    localStorage.setItem("employees", JSON.stringify(updatedEmployees));
+    sessionStorage.setItem("employees", JSON.stringify(updatedEmployees));
     // console.log(`Employee with ID ${employeeId} updated.`);
   },
 

@@ -1,14 +1,20 @@
-import React from 'react';
+import {React} from 'react';
 import { EmployeeService } from '../../service/employeeService';
 import { FaUsers, FaBuilding, FaFileAlt, FaCheckCircle, FaHourglassHalf, FaTimesCircle } from 'react-icons/fa';
 
-const AdminSummary = () => {
+
+
+const AdminSummary = () => {   
+   
+
+
   return (
     <div className='p-6 bg-gray-100 min-h-screen'>
         <h3 className='text-2xl font-bold text-gray-800'>Dashboard</h3>
         <div className='grid grid-cols-1 md:grid-cols-4 gap-6 mt-6'>
             {/* Total Employees Card */}
-            <div className='bg-gray-200 p-6 rounded-lg shadow-md text-center transition-transform transform hover:scale-105 hover:shadow-xl hover:bg-gray-300'>
+            <div className='bg-gray-200 p-6 rounded-lg shadow-md text-center transition-transform transform hover:scale-105 hover:shadow-xl hover:bg-gray-300'
+            >
                 <p className='text-lg font-semibold text-gray-700'>Total Employees</p>
                 <div className='flex justify-between items-center mt-4'>
                     <FaUsers className='text-6xl text-gray-700'/>

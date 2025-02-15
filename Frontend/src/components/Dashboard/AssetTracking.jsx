@@ -17,7 +17,7 @@ export default function AssetTracking() {
   const [isModalOpen, setIsModalOpen] = useState(false); 
 
   const assetTrackingManagementLink = import.meta.env.VITE_ASSET_MANAGEMENT;
-  const token = localStorage.getItem("token"); 
+  const token = sessionStorage.getItem("token"); 
 
   const axiosConfig = {
     headers: {
@@ -82,7 +82,7 @@ export default function AssetTracking() {
       </div>
       {/* Modal Dialog for Assigning Asset */}
       {isModalOpen && (
-        <div className="fixed inset-0 flex justify-center items-center bg-gray-800 bg-opacity-50">
+        <div className="fixed inset-0 flex justify-center items-center bg-gray-800 bg-opacity-50 z-50">
           <div className="bg-white p-8 rounded-lg shadow-lg w-[70%] md:w-[60%] lg:w-[50%]">
             <h2 className="text-xl font-semibold mb-2">Assign Asset</h2>
             <form onSubmit={handleAssignAsset} className="grid grid-cols-2 gap-4">

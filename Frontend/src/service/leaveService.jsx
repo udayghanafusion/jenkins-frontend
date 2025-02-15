@@ -2,7 +2,7 @@ import axios from "axios";
 import { AuthService } from "./authService";
 
 const leaveManagementLink = import.meta.env.VITE_ATTENDANCE_LEAVE_MANAGEMENT;
-const token = (localStorage.getItem("token"));
+const token = (sessionStorage.getItem("token"));
 
 export const LeaveService = {
   // Employee-specific methods

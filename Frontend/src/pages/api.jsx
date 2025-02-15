@@ -13,7 +13,7 @@ const api = axios.create({
 
 // Retrieve the token from localStorage
 const getToken = () => {
-  return localStorage.getItem("token");
+  return sessionStorage.getItem("token");
 };
 
 // GET request utility

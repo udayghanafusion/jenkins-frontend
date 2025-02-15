@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { FaBuilding, FaTachometerAlt, FaUsers, FaUser, FaCalendarAlt, FaMoneyBillWave, FaCogs, FaAccessibleIcon, FaUniversalAccess, FaLockOpen, FaKey, FaShieldAlt, FaClock, FaLaptop } from "react-icons/fa";
+import { FaBuilding, FaTachometerAlt, FaUsers, FaUser, FaCalendarAlt, FaFile, FaCogs, FaAccessibleIcon, FaUniversalAccess, FaLockOpen, FaKey, FaShieldAlt, FaClock, FaLaptop } from "react-icons/fa";
 
 const AdminSidebar = () => {
   return (
@@ -66,6 +66,14 @@ const AdminSidebar = () => {
         >
           <FaLaptop/>
           <span>Assets</span>
+        </NavLink>
+        <NavLink
+          to="/admin/dashboard/documents"
+          className={({ isActive }) => `${isActive ? "bg-teal-500" : " "} flex items-center space-x-4 py-2.5 px-4 rounded`}
+          end
+        >
+          <FaFile />
+          <span>Documents</span>
         </NavLink>
       </div>
     </div>

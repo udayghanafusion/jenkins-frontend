@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
-import { FaCogs, FaUser, FaCalendar, FaClock } from "react-icons/fa";
+import { FaCogs, FaUser, FaCalendar, FaClock, FaFile } from "react-icons/fa";
 
 const EmpSidebar = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -38,6 +38,14 @@ const EmpSidebar = () => {
         >
           <FaClock />
           <span>Attendance</span>
+        </NavLink>
+        <NavLink
+          to="/employee/dashboard/documents"
+          className={({ isActive }) => `${isActive ? "bg-teal-500" : " "} flex items-center space-x-4 py-2.5 px-4 rounded`}
+          end
+        >
+          <FaFile />
+          <span>Documents</span>
         </NavLink>
 
           <NavLink
