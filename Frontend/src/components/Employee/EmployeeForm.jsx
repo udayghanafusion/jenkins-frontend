@@ -24,6 +24,7 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
     employeeType: "",
     password: "",
     basicSalary: "",
+    targetEmail: "", // New field for Personal Email ID
   });
 
   const [errors, setErrors] = useState({});
@@ -187,6 +188,8 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
   const fields = [
     { label: "Full Name", type: "text", name: "fullName", error: errors.fullName },
     { label: "Email", type: "email", name: "email", error: errors.email },
+    { label: "Personal Email ID", type: "email", name: "targetEmail" }, // New field
+
     { label: "Employee Id", type: "number", name: "employeeId", readOnly: true },
     { label: "Phone Number", type: "tel", name: "phoneNumber", error: errors.phoneNumber, isPhoneInput: true },
     { label: "Gender", type: "select", name: "gender", options: ["MALE", "FEMALE", "OTHER"] },

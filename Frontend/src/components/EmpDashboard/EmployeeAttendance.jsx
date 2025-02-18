@@ -12,31 +12,15 @@ const formatTime = (timeString) => {
   }
 };
 
-const calculateStatus = (checkInTime, checkOutTime) => {
-  if (!checkInTime || !checkOutTime) return "Pending";
-  const checkIn = new Date(checkInTime);
-  const checkOut = new Date(checkOutTime);
-  const hoursWorked = (checkOut - checkIn) / (1000 * 60 * 60);
-  if (hoursWorked >= 9) return "Present";
-  if (hoursWorked > 4 && hoursWorked < 6) return "Half-Day";
-  return "Absent";
-};
-
-const calculateWorkingHours = (checkInTime, checkOutTime) => {
-  if (!checkInTime || !checkOutTime) return "--";
-  const checkIn = new Date(checkInTime);
-  const checkOut = new Date(checkOutTime);
-  const diff = (checkOut - checkIn) / (1000 * 60); // Convert ms to minutes
-  const hours = Math.floor(diff / 60);
-  const minutes = Math.floor(diff % 60);
-  return `${hours}h ${minutes}m`;
-};
-
-export default function EmployeeAttendance() {
+const EmployeeAttendance = () => {
   const { user, isAuthenticated } = AuthService.getUserData();
   const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [workDescription, setWorkDescription] = useState("");
+  const [timer, setTimer] = useState(0);
+  const [showPopup, setShowPopup] = useState(false);
+  const [allowCheckout, setAllowCheckout] = useState(false);
+
   const employeeId = user?.employeeId;
   const today = new Date().toISOString().split("T")[0];
 
@@ -53,82 +37,100 @@ export default function EmployeeAttendance() {
     }
   }, [employeeId]);
 
+  useEffect(() => {
+    let interval;
+    if (isCheckedIn) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev + 1);
+      }, 1000); // Update every second
+    } else {
+      clearInterval(interval);
+      setTimer(0);
+    }
+    return () => clearInterval(interval);
+  }, [isCheckedIn]);
+
   const fetchAttendance = async () => {
     try {
       const data = await AttendanceService.getEmployeeById(employeeId);
       const records = Array.isArray(data) ? data : [data];
-
-      const formattedRecords = records.map((record) => ({
-        ...record,
-        date: record.date?.split("T")[0] || "--",
-        checkIn: formatTime(record.checkInTime),
-        checkOut: formatTime(record.checkOutTime),
-        workingHours: calculateWorkingHours(record.checkInTime, record.checkOutTime),
-        workDescription: record.workDescription || "--",
-        status: calculateStatus(record.checkInTime, record.checkOutTime),
-      }));
-
-      setAttendanceRecords(formattedRecords);
-
-      // Find today's record
-      const todayRecord = formattedRecords.find((rec) => rec.date === today);
-
-      // Set isCheckedIn based on today's record
-      setIsCheckedIn(todayRecord?.checkIn !== "--:--" && todayRecord?.checkOut === "--:--");
+      setAttendanceRecords(records);
+      const todayRecord = records.find((rec) => rec.date.split("T")[0] === today);
+      setIsCheckedIn(todayRecord?.checkInTime && !todayRecord?.checkOutTime);
     } catch (error) {
       console.error("Error fetching attendance:", error.message);
-      setAttendanceRecords([]);
     }
   };
 
   const handleCheckIn = async () => {
     if (isCheckedIn) return;
     try {
-      // Call the check-in API
       await AttendanceService.checkIn(employeeId);
-
-      // Fetch the latest attendance records from the server
       await fetchAttendance();
-
-      // Set isCheckedIn to true
       setIsCheckedIn(true);
+      setTimer(0);
     } catch (error) {
       console.error(error.message);
     }
   };
 
   const handleCheckOut = async () => {
-    if (!isCheckedIn) return;
+    if (!isCheckedIn || !allowCheckout) return;
     try {
-      // Call the check-out API
       await AttendanceService.checkOut(employeeId, workDescription);
-
-      // Clear the work description
       setWorkDescription("");
-
-      // Fetch the latest attendance records from the server
       await fetchAttendance();
-
-      // Set isCheckedIn to false
       setIsCheckedIn(false);
+      setAllowCheckout(false);
     } catch (error) {
       console.error(error.message);
     }
+  };
+
+  const handleHover = () => {
+    if (timer < 32400 && !allowCheckout) setShowPopup(true); // Less than 9 hours (32400 seconds)
   };
 
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Attendance</h2>
-        <button
-          onClick={isCheckedIn ? handleCheckOut : handleCheckIn}
-          className={`px-5 py-2 text-white font-semibold rounded-lg shadow-md ${
-            isCheckedIn ? "bg-blue-600 hover:bg-blue-700" : "bg-green-600 hover:bg-green-700"
-          }`}
-          disabled={!isCheckedIn && attendanceRecords.some((rec) => rec.date === today && rec.checkOut !== "--:--")}
-        >
-          {isCheckedIn ? "Check Out" : "Check In"}
-        </button>
+        <div className="relative">
+          <button
+            onClick={isCheckedIn ? handleCheckOut : handleCheckIn}
+            onMouseEnter={isCheckedIn ? handleHover : null}
+            className={`px-5 py-2 text-white font-semibold rounded-lg shadow-md ${
+              isCheckedIn ? "bg-blue-600 hover:bg-blue-700" : "bg-green-600 hover:bg-green-700"
+            }`}
+            disabled={!isCheckedIn && attendanceRecords.some((rec) => rec.date === today && rec.checkOutTime)}
+          >
+            {isCheckedIn ? `Check Out (${Math.floor(timer / 3600)}h ${Math.floor((timer % 3600) / 60)}m ${timer % 60}s)` : "Check In"}
+          </button>
+          {showPopup && (
+            <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50">
+              <div className="bg-white shadow-lg rounded-lg p-6 w-96 text-center">
+                <p className="text-lg text-gray-700">You are logging out early. Do you wish to continue?</p>
+                <div className="flex justify-between mt-4">
+                  <button
+                    className="bg-red-500 text-white px-4 py-1 rounded"
+                    onClick={() => {
+                      setAllowCheckout(true);
+                      setShowPopup(false);
+                    }}
+                  >
+                    Yes
+                  </button>
+                  <button
+                    className="bg-gray-300 px-4 py-1 rounded"
+                    onClick={() => setShowPopup(false)}
+                  >
+                    No
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       {isCheckedIn && (
         <div className="mb-4">
@@ -140,32 +142,32 @@ export default function EmployeeAttendance() {
           ></textarea>
         </div>
       )}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="min-w-full">
-          <thead className="bg-gray-100">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Check In</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Check Out</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Working Hours</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Work Description</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+      <table className="min-w-full bg-white shadow-md rounded-lg">
+        <thead className="bg-gray-100">
+          <tr>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Check In</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Check Out</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Working Hours</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Work Description</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {attendanceRecords.map((record, index) => (
+            <tr key={index} className="border-t">
+              <td className="px-6 py-4">{record.date.split("T")[0]}</td>
+              <td className="px-6 py-4">{formatTime(record.checkInTime)}</td>
+              <td className="px-6 py-4">{formatTime(record.checkOutTime)}</td>
+              <td className="px-6 py-4">{record.workingHours}</td>
+              <td className="px-6 py-4">{record.workDescription}</td>
+              <td className="px-6 py-4">{record.status}</td>
             </tr>
-          </thead>
-          <tbody>
-            {attendanceRecords.map((record, index) => (
-              <tr key={index} className="border-t">
-                <td className="px-6 py-4">{record.date}</td>
-                <td className="px-6 py-4">{record.checkIn}</td>
-                <td className="px-6 py-4">{record.checkOut}</td>
-                <td className="px-6 py-4">{record.workingHours}</td>
-                <td className="px-6 py-4">{record.workDescription}</td>
-                <td className="px-6 py-4">{record.status}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
-}
+};
+
+export default EmployeeAttendance;

@@ -64,7 +64,7 @@ export default function EditEmployee({ employee, onClose, onSave, endpoint }) {
   ];
 
   return (
-    <div className="fixed inset-0 z-10 bg-gray-500 bg-opacity-75 flex items-center justify-center">
+    <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50">
       <div className="relative bg-white w-full max-w-4xl p-6 md:p-8 rounded-lg shadow-md max-h-screen overflow-y-auto">
         <div className="flex justify-between items-center">
           <h2 className="text-xl font-bold">Edit Employee</h2>
