@@ -20,6 +20,7 @@ const EmployeeAttendance = () => {
   const [timer, setTimer] = useState(0);
   const [showPopup, setShowPopup] = useState(false);
   const [allowCheckout, setAllowCheckout] = useState(false);
+  const [checkInTimestamp, setCheckInTimestamp] = useState(null);
 
   const employeeId = user?.employeeId;
   const today = new Date().toISOString().split("T")[0];
@@ -38,17 +39,24 @@ const EmployeeAttendance = () => {
   }, [employeeId]);
 
   useEffect(() => {
+    const storedCheckInTimestamp = sessionStorage.getItem("checkInTimestamp");
+    if (storedCheckInTimestamp) {
+      setCheckInTimestamp(Number(storedCheckInTimestamp));
+      setIsCheckedIn(true);
+    }
+  }, []);
+
+  useEffect(() => {
     let interval;
-    if (isCheckedIn) {
+    if (isCheckedIn && checkInTimestamp) {
       interval = setInterval(() => {
-        setTimer((prev) => prev + 1);
-      }, 1000); // Update every second
+        setTimer(Math.floor((Date.now() - checkInTimestamp) / 1000));
+      }, 1000);
     } else {
       clearInterval(interval);
-      setTimer(0);
     }
     return () => clearInterval(interval);
-  }, [isCheckedIn]);
+  }, [isCheckedIn, checkInTimestamp]);
 
   const fetchAttendance = async () => {
     try {
@@ -56,7 +64,12 @@ const EmployeeAttendance = () => {
       const records = Array.isArray(data) ? data : [data];
       setAttendanceRecords(records);
       const todayRecord = records.find((rec) => rec.date.split("T")[0] === today);
-      setIsCheckedIn(todayRecord?.checkInTime && !todayRecord?.checkOutTime);
+      if (todayRecord?.checkInTime && !todayRecord?.checkOutTime) {
+        setIsCheckedIn(true);
+        const checkInTime = new Date(todayRecord.checkInTime).getTime();
+        setCheckInTimestamp(checkInTime);
+        sessionStorage.setItem("checkInTimestamp", checkInTime);
+      }
     } catch (error) {
       console.error("Error fetching attendance:", error.message);
     }
@@ -66,9 +79,11 @@ const EmployeeAttendance = () => {
     if (isCheckedIn) return;
     try {
       await AttendanceService.checkIn(employeeId);
+      const checkInTime = Date.now();
+      setCheckInTimestamp(checkInTime);
+      localStorage.setItem("checkInTimestamp", checkInTime);
       await fetchAttendance();
       setIsCheckedIn(true);
-      setTimer(0);
     } catch (error) {
       console.error(error.message);
     }
@@ -82,13 +97,15 @@ const EmployeeAttendance = () => {
       await fetchAttendance();
       setIsCheckedIn(false);
       setAllowCheckout(false);
+      setShowPopup(false);
+      localStorage.removeItem("checkInTimestamp");
     } catch (error) {
       console.error(error.message);
     }
   };
 
   const handleHover = () => {
-    if (timer < 32400 && !allowCheckout) setShowPopup(true); // Less than 9 hours (32400 seconds)
+    if (timer < 32400 && !allowCheckout) setShowPopup(true);
   };
 
   return (
@@ -108,11 +125,11 @@ const EmployeeAttendance = () => {
           </button>
           {showPopup && (
             <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50">
-              <div className="bg-white shadow-lg rounded-lg p-6 w-96 text-center">
-                <p className="text-lg text-gray-700">You are logging out early. Do you wish to continue?</p>
-                <div className="flex justify-between mt-4">
+              <div className="bg-white shadow-lg rounded-lg p-10 w-96 text-center">
+                <p className="text-lg text-gray-700 font-semibold">You are logging out early. Do you wish to continue?</p>
+                <div className="flex justify-center gap-6 mt-6">
                   <button
-                    className="bg-red-500 text-white px-4 py-1 rounded"
+                    className="bg-red-500 text-white px-6 py-2 rounded-lg"
                     onClick={() => {
                       setAllowCheckout(true);
                       setShowPopup(false);
@@ -121,7 +138,7 @@ const EmployeeAttendance = () => {
                     Yes
                   </button>
                   <button
-                    className="bg-gray-300 px-4 py-1 rounded"
+                    className="bg-gray-300 px-6 py-2 rounded-lg"
                     onClick={() => setShowPopup(false)}
                   >
                     No
