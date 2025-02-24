@@ -17,7 +17,7 @@ export default function EmployeeList() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 7;
 
-  const userManagementLink = process.env.REACT_APP_USER_MANAGEMENT;
+  const userManagementLink = import.meta.env.VITE_USER_MANAGEMENT;
   const isAdmin = user?.role === "ADMIN";
   const employeeId = user?.employeeId;
 
