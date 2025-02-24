@@ -50,8 +50,8 @@ export const AuthService = {
     },
   
     // Save user data to local storage
-    saveUserToLocalStorage: (user) => {
-      sessionStorage.setItem("user", JSON.stringify(user));
+    saveUserToLocalStorage: (employee) => {
+      sessionStorage.setItem("employee", JSON.stringify(employee));
     },
 
      // New method to get user data and authentication status

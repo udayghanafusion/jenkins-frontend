@@ -83,7 +83,7 @@ export const EmployeeService = {
     // console.log("Employee added:", { ...employee, id: newId });
   },
 
-  // Add missing `id` to existing employees in localStorage
+  
   addMissingIds: () => {
     const employees = EmployeeService.getEmployees();
     const updatedEmployees = employees.map((emp, index) => ({
@@ -91,9 +91,9 @@ export const EmployeeService = {
       id: emp.id || index + 1, // Add an `id` if missing
     }));
 
-    // Save the updated employees back to localStorage
+    
     sessionStorage.setItem("employees", JSON.stringify(updatedEmployees));
-    // console.log("Updated employees with missing ids:", updatedEmployees);
+    
   },
 
   // Delete an employee by employeeId and update localStorage

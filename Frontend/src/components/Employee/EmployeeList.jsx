@@ -18,7 +18,7 @@ export default function EmployeeList() {
   const itemsPerPage = 7;
 
   const userManagementLink = process.env.REACT_APP_USER_MANAGEMENT;
-  const isAdmin = user?.role === 'ADMIN';
+  const isAdmin = user?.role === "ADMIN";
   const employeeId = user?.employeeId;
 
   useEffect(() => {
@@ -28,15 +28,20 @@ export default function EmployeeList() {
   useEffect(() => {
     EmployeeService.fetchEmployeesFromDatabase();
   }, []);
-    
+
+  useEffect(() => {
+    setCurrentPage(1); // Reset pagination when search term changes
+  }, [searchTerm]);
 
   const fetchEmployees = async () => {
     try {
-      const endpoint = isAdmin ? "/admin/getAllEmployees" : "/hr/getAllEmployees";
+      const endpoint = isAdmin
+        ? "/admin/getAllEmployees"
+        : "/hr/getAllEmployees";
       const data = await getRequest(endpoint);
-      const employeesWithRoles = data.map(emp => ({
+      const employeesWithRoles = data.map((emp) => ({
         ...emp,
-        role: emp.role || "EMPLOYEE"
+        role: emp.role || "EMPLOYEE",
       }));
       setEmployees(employeesWithRoles);
     } catch (error) {
@@ -48,7 +53,8 @@ export default function EmployeeList() {
     (emp) =>
       emp.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       emp.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.department.toLowerCase().includes(searchTerm.toLowerCase())
+      emp.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      emp.employeeId.toString().includes(searchTerm)
   );
 
   const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
@@ -72,7 +78,9 @@ export default function EmployeeList() {
 
   const handleDeleteEmployee = async (id) => {
     try {
-      const endpoint = isAdmin ? `/admin/delete/employees/${id}` : `/hr/delete/employees/${id}`;
+      const endpoint = isAdmin
+        ? `/admin/delete/employees/${id}`
+        : `/hr/delete/employees/${id}`;
       await postRequest(endpoint, {});
       setEmployees(employees.filter((emp) => emp.id !== id));
     } catch (error) {
@@ -129,9 +137,7 @@ export default function EmployeeList() {
     <div className="p-6 overflow-hidden">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">Employees</h2>
-        <div className="flex">
-          {renderAddButtons()}
-        </div>
+        <div className="flex">{renderAddButtons()}</div>
       </div>
 
       <div className="mb-4 relative overflow-hidden">
@@ -175,12 +181,24 @@ export default function EmployeeList() {
           <tbody className="bg-white divide-y divide-gray-200">
             {paginatedEmployees.map((employee, index) => (
               <tr key={employee.id}>
-                <td className="px-6 py-4 whitespace-nowrap">{startIndex + index + 1}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{employee.fullName}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{employee.employeeId}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{employee.email}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{employee.department}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{employee.status}</td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {startIndex + index + 1}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {employee.fullName}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {employee.employeeId}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {employee.email}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {employee.department}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {employee.status}
+                </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex space-x-2">
                     <button
@@ -212,22 +230,26 @@ export default function EmployeeList() {
       {showModal.visible && (
         <EmployeeForm
           role={showModal.role}
-          endpoint={isAdmin ? 
-            (showModal.role === "HR" ? "/admin/register/hr" : "/admin/register/employee") :
-            "/hr/register/employee"
+          endpoint={
+            isAdmin
+              ? showModal.role === "HR"
+                ? "/admin/register/hr"
+                : "/admin/register/employee"
+              : "/hr/register/employee"
           }
           onClose={() => setShowModal({ visible: false, role: null })}
-          onEmployeeAdded={fetchEmployees}
+          onEmployeeAdded={() => window.location.reload()}
         />
       )}
       {editingEmployee && (
         <EditEmployee
-        role={showModal.role}
-        endpoint={isAdmin ? "/api/hr/update/employee" : "/api/admin/update/employee"
-        }
-        employee={editingEmployee}
-        onClose={() => setEditingEmployee(null)}
-        onSave={handleUpdateEmployee}
+          role={showModal.role}
+          endpoint={
+            isAdmin ? "/api/hr/update/employee" : "/api/admin/update/employee"
+          }
+          employee={editingEmployee}
+          onClose={() => setEditingEmployee(null)}
+          onSave={handleUpdateEmployee}
         />
       )}
       {viewingEmployee && (
@@ -237,42 +259,29 @@ export default function EmployeeList() {
         />
       )}
       {/* Pagination */}
-          {totalPages > 1 && (
-         <div className="mt-4 flex justify-between items-center">
-           <div className="text-sm text-gray-700">
-             Showing {startIndex + 1} to{" "}
-             {Math.min(startIndex + itemsPerPage, filteredEmployees.length)} of{" "}
-             {filteredEmployees.length} results
-           </div>
-           <div className="flex space-x-2">
-             <button
-               onClick={() => handlePageChange(currentPage - 1)}
-               disabled={currentPage === 1}
-               className="px-3 py-1 border rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-             >
-              &lt;
-             </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-               <button
-                 key={page}
-                 onClick={() => handlePageChange(page)}
-                 className={`px-3 py-1 border rounded-md ${
-                   currentPage === page ? "bg-blue-600 text-white" : "hover:bg-gray-50"
-                 }`}
-               >
-                 {page}
-               </button>
-             ))}
-             <button
-               onClick={() => handlePageChange(currentPage + 1)}
-               disabled={currentPage === totalPages}
-               className="px-3 py-1 border rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-             >
-               &gt;
-             </button>
-           </div>
-         </div>
-       )}
-     </div>
-   );
+      {totalPages > 1 && (
+        <div className="mt-4 flex justify-between items-center">
+          <div className="text-sm text-gray-700">
+            Page {currentPage} of {totalPages}
+          </div>
+          <div className="flex space-x-2">
+            <button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="px-3 py-1 border rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              &lt; Previous
+            </button>
+            <button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className="px-3 py-1 border rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Next &gt;
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

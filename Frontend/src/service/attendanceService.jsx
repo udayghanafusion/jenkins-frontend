@@ -82,6 +82,21 @@ export const AttendanceService = {
     }
   },
 
+  getAttendanceLeavesForEmployee: async (employeeId,startDate, endDate) => {
+    const response = await fetch(
+      `${attendanceServiceLink}/api/export/attendance-leaves/${employeeId}?startDate=${startDate}&endDate=${endDate}`
+    );
+    if (!response.ok) {
+      throw new Error("Failed to fetch attendance leaves.");
+    }
+    const contentType = response.headers.get("content-type");
+    if (contentType && contentType.includes("application/json")) {
+      return response.json();
+    } else {
+      return response.blob();
+    }
+  },
+
   getEmployeeAttendanceByHR: async (employeeId) => {
     const response = await fetch(
       `${attendanceServiceLink}/api/hr/attendance/employee/${employeeId}`

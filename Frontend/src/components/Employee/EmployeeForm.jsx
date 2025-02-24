@@ -89,7 +89,7 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
     const fullNameRegex = (/^[A-Za-z]+( [A-Za-z]+){1,3}$/);
     if (!fullNameRegex.test(employeeData.fullName)) {
       newErrors.fullName =
-        "Full Name must be valid. It must not contain special characters or numbers.";
+        "Full name must contain first and last name, each starting with a capital letter, separated by one space";
     }
 
     const passwordRegex =
@@ -99,10 +99,14 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
         "Password must include at least 8 characters, an uppercase letter, a number, and a special character.";
     }
 
-    const phoneRegex = /^\+\d{1,3}[6-9]\d{4}\d{5}$/;
-    if (!phoneRegex.test(employeeData.phoneNumber)) {
-      newErrors.phoneNumber =
-        "Phone number must start with digits 9, 8, 7 or 6 and be in the format country code followed by mobile number.";
+    const phoneRegexStart = /^\+\d{1,3}[6-9]/; 
+    const phoneRegexLength = /^\+\d{1,3}[6-9]\d{9}$/; 
+
+    if (!phoneRegexStart.test(employeeData.phoneNumber)) {
+        newErrors.phoneNumber =
+        "Phone number must start with digits 9, 8, 7, or 6 and include the country code.";
+    } else if (!phoneRegexLength.test(employeeData.phoneNumber)) {
+        newErrors.phoneNumber = "Phone number must be exactly 10 digits (excluding country code).";
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.com$/;
@@ -121,6 +125,12 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
     if (!addressRegex.test(employeeData.address)) {
       newErrors.address =
         "Enter Valid Address";
+    }
+
+    const designationRegex = /^[A-Za-z]{6,150}$/;
+    if (!designationRegex.test(employeeData.designation)) {
+      newErrors.designation =
+        "Designation must be between 6 and 50 characters";
     }
 
     setErrors(newErrors);
@@ -189,12 +199,11 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
     { label: "Full Name", type: "text", name: "fullName", error: errors.fullName },
     { label: "Email", type: "email", name: "email", error: errors.email },
     { label: "Personal Email ID", type: "email", name: "targetEmail" }, // New field
-
     { label: "Employee Id", type: "number", name: "employeeId", readOnly: true },
     { label: "Phone Number", type: "tel", name: "phoneNumber", error: errors.phoneNumber, isPhoneInput: true },
     { label: "Gender", type: "select", name: "gender", options: ["MALE", "FEMALE", "OTHER"] },
     { label: "Date of Birth", type: "date", name: "dateOfBirth", error: errors.dateOfBirth, ref: dobRef },
-    { label: "Designation", type: "text", name: "designation" },
+    { label: "Designation", type: "text", name: "designation", error: employeeData.designation },
     { label: "Date of Joining", type: "date", name: "dateOfJoining", error: errors.dateOfJoining, ref: dojRef },
     { label: "Status", type: "select", name: "status", options: ["ACTIVE", "INACTIVE"] },
     { label: "Department", type: "select", name: "department", options: ["React Js", "Java", "DevOps", "HR"] },
@@ -207,7 +216,7 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto backdrop-blur-sm bg-black/50">
-      <div className="relative bg-white w-full max-w-4xl p-6 md:p-8 rounded-lg shadow-md max-h-screen overflow-y-auto">
+      <div className="relative bg-white w-full max-w-3xl p-4 md:p-6 rounded-lg shadow-md max-h-[90vh] overflow-y-auto">
         <button
           className="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
           onClick={onClose}

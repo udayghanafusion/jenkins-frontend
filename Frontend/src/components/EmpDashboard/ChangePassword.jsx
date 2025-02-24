@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { AuthService } from '../../service/authService';
 import axios from 'axios';
 
@@ -8,11 +8,10 @@ const ChangePassword = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  
-  const user = AuthService.getUserData();
-  const employeeId = user?.employeeId; // Check if employeeId is available
-  const employeeManagementLink = import.meta.env.VITE_EMPLOYEE_MANAGEMENT;
 
+  const user = AuthService.getUserData();
+  const employeeId = user.employeeId;
+  const employeeManagementLink = import.meta.env.VITE_EMPLOYEE_MANAGEMENT;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,13 +27,11 @@ const ChangePassword = () => {
     }
 
     try {
-      // Make PUT request to update the password
       const response = await axios.put(`${employeeManagementLink}/api/employees/employee/${employeeId}`, {
         currentPassword,
         newPassword,
       });
 
-      // If the request is successful, clear the form and show success message
       setSuccessMessage('Password changed successfully');
       setCurrentPassword('');
       setNewPassword('');
@@ -46,12 +43,13 @@ const ChangePassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-6 rounded-lg shadow-lg w-96">
-        <h2 className="text-2xl font-semibold text-center text-gray-800 mb-6">Change Password</h2>
-        <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-600">Current Password</label>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-blue-100 to-blue-200 p-4">
+      <div className="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md transition transform hover:scale-105">
+        <h2 className="text-3xl font-semibold text-center text-gray-800 mb-6">🔒 Change Password</h2>
+        
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700">Current Password</label>
             <input
               type="password"
               id="currentPassword"
@@ -62,8 +60,8 @@ const ChangePassword = () => {
             />
           </div>
 
-          <div className="mb-4">
-            <label htmlFor="newPassword" className="block text-sm font-medium text-gray-600">New Password</label>
+          <div>
+            <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700">New Password</label>
             <input
               type="password"
               id="newPassword"
@@ -74,8 +72,8 @@ const ChangePassword = () => {
             />
           </div>
 
-          <div className="mb-4">
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-600">Confirm New Password</label>
+          <div>
+            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">Confirm New Password</label>
             <input
               type="password"
               id="confirmPassword"
@@ -86,10 +84,10 @@ const ChangePassword = () => {
             />
           </div>
 
-          {error && <div className="text-sm text-red-600 mb-4">{error}</div>}
-          {successMessage && <div className="text-sm text-green-600 mb-4">{successMessage}</div>}
+          {error && <div className="text-sm text-red-600">{error}</div>}
+          {successMessage && <div className="text-sm text-green-600">{successMessage}</div>}
 
-          <button type="submit" className="w-full py-3 bg-blue-500 text-white font-semibold rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <button type="submit" className="w-full py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-blue-500">
             Change Password
           </button>
         </form>

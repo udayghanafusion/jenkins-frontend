@@ -61,12 +61,16 @@ const EmployeeAttendance = () => {
   const fetchAttendance = async () => {
     try {
       const data = await AttendanceService.getEmployeeById(employeeId);
+      console.log("Fetched Attendance Data:", data);
       const records = Array.isArray(data) ? data : [data];
       setAttendanceRecords(records);
+
       const todayRecord = records.find((rec) => rec.date.split("T")[0] === today);
-      if (todayRecord?.checkInTime && !todayRecord?.checkOutTime) {
+      console.log("Today's Record:", todayRecord);
+
+      if (todayRecord?.checkIn && !todayRecord?.checkOut) {
         setIsCheckedIn(true);
-        const checkInTime = new Date(todayRecord.checkInTime).getTime();
+        const checkInTime = new Date(todayRecord.checkIn).getTime();
         setCheckInTimestamp(checkInTime);
         sessionStorage.setItem("checkInTimestamp", checkInTime);
       }
@@ -81,8 +85,8 @@ const EmployeeAttendance = () => {
       await AttendanceService.checkIn(employeeId);
       const checkInTime = Date.now();
       setCheckInTimestamp(checkInTime);
-      localStorage.setItem("checkInTimestamp", checkInTime);
-      await fetchAttendance();
+      sessionStorage.setItem("checkInTimestamp", checkInTime);
+      setTimeout(fetchAttendance, 500);
       setIsCheckedIn(true);
     } catch (error) {
       console.error(error.message);
@@ -94,11 +98,11 @@ const EmployeeAttendance = () => {
     try {
       await AttendanceService.checkOut(employeeId, workDescription);
       setWorkDescription("");
-      await fetchAttendance();
+      setTimeout(fetchAttendance, 500);
       setIsCheckedIn(false);
       setAllowCheckout(false);
       setShowPopup(false);
-      localStorage.removeItem("checkInTimestamp");
+      sessionStorage.removeItem("checkInTimestamp");
     } catch (error) {
       console.error(error.message);
     }
@@ -119,34 +123,11 @@ const EmployeeAttendance = () => {
             className={`px-5 py-2 text-white font-semibold rounded-lg shadow-md ${
               isCheckedIn ? "bg-blue-600 hover:bg-blue-700" : "bg-green-600 hover:bg-green-700"
             }`}
-            disabled={!isCheckedIn && attendanceRecords.some((rec) => rec.date === today && rec.checkOutTime)}
           >
-            {isCheckedIn ? `Check Out (${Math.floor(timer / 3600)}h ${Math.floor((timer % 3600) / 60)}m ${timer % 60}s)` : "Check In"}
+            {isCheckedIn
+              ? `Check Out (${Math.floor(timer / 3600)}h ${Math.floor((timer % 3600) / 60)}m ${timer % 60}s)`
+              : "Check In"}
           </button>
-          {showPopup && (
-            <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50">
-              <div className="bg-white shadow-lg rounded-lg p-10 w-96 text-center">
-                <p className="text-lg text-gray-700 font-semibold">You are logging out early. Do you wish to continue?</p>
-                <div className="flex justify-center gap-6 mt-6">
-                  <button
-                    className="bg-red-500 text-white px-6 py-2 rounded-lg"
-                    onClick={() => {
-                      setAllowCheckout(true);
-                      setShowPopup(false);
-                    }}
-                  >
-                    Yes
-                  </button>
-                  <button
-                    className="bg-gray-300 px-6 py-2 rounded-lg"
-                    onClick={() => setShowPopup(false)}
-                  >
-                    No
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
       {isCheckedIn && (
@@ -174,8 +155,8 @@ const EmployeeAttendance = () => {
           {attendanceRecords.map((record, index) => (
             <tr key={index} className="border-t">
               <td className="px-6 py-4">{record.date.split("T")[0]}</td>
-              <td className="px-6 py-4">{formatTime(record.checkInTime)}</td>
-              <td className="px-6 py-4">{formatTime(record.checkOutTime)}</td>
+              <td className="px-6 py-4">{formatTime(record.checkIn)}</td>
+              <td className="px-6 py-4">{formatTime(record.checkOut)}</td>
               <td className="px-6 py-4">{record.workingHours}</td>
               <td className="px-6 py-4">{record.workDescription}</td>
               <td className="px-6 py-4">{record.status}</td>

@@ -116,9 +116,9 @@ export default function EmployeeLeaves() {
                 onChange={(e) => setFormData({ ...formData, type: e.target.value })}
               >
                 <option value="">Select Type</option>
-                <option value="SICK_LEAVE">Sick Leave</option>
-                <option value="PAID_LEAVE">Casual Leave</option>
-                {/* <option value="FLOATER_LEAVE">Floater Leave</option> */}
+                <option value="SICK">SICK</option>
+                <option value="CASUAL">CASUAL</option>
+                <option value="OTHER">OTHER</option>
               </select>
             </div>
             <div className="grid grid-cols-2 gap-4">

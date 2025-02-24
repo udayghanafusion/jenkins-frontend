@@ -1,31 +1,122 @@
 import React, { useEffect, useState } from "react";
 import { LeaveService } from "../../service/leaveService";
 import { EmployeeService } from "../../service/employeeService";
-import { Check, X } from "lucide-react";
+import { Check, X, Search } from "lucide-react";
 
 // Modal Component to show Leave Balance details
 function LeaveBalanceModal({ isOpen, leaveBalance, onClose }) {
   if (!isOpen || !leaveBalance) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
-      <div className="bg-white p-6 rounded-lg shadow-lg w-1/3">
-        <h3 className="text-2xl font-semibold mb-4 text-gray-700">
-          Leave Balance for {leaveBalance.leaveType}
-        </h3>
-        <div className="mb-4">
-          <p><strong className="text-gray-800">Employee ID:</strong> {leaveBalance.employeeId}</p>
-          <p><strong className="text-gray-800">Total Leaves:</strong> {leaveBalance.totalLeaves}</p>
-          <p><strong className="text-gray-800">Used Leaves:</strong> {leaveBalance.usedLeaves}</p>
-          <p><strong className="text-gray-800">Remaining Leaves:</strong> {leaveBalance.remainingLeaves}</p>
-          <p><strong className="text-gray-800">Year:</strong> {leaveBalance.year}</p>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+        <div className="p-6 border-b border-gray-200">
+          <h3 className="text-2xl font-semibold text-gray-800">
+            Leave Balance for {leaveBalance.leaveType}
+          </h3>
         </div>
-        <button
-          onClick={onClose}
-          className="mt-4 p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all"
-        >
-          Close
-        </button>
+        <div className="p-6 space-y-4">
+          <div className="space-y-2">
+            <p className="text-gray-700">
+              <strong>Employee ID:</strong> {leaveBalance.employeeId}
+            </p>
+            <p className="text-gray-700">
+              <strong>Total Leaves:</strong> {leaveBalance.totalLeaves}
+            </p>
+            <p className="text-gray-700">
+              <strong>Used Leaves:</strong> {leaveBalance.usedLeaves}
+            </p>
+            <p className="text-gray-700">
+              <strong>Remaining Leaves:</strong> {leaveBalance.remainingLeaves}
+            </p>
+            <p className="text-gray-700">
+              <strong>Year:</strong> {leaveBalance.year}
+            </p>
+          </div>
+        </div>
+        <div className="p-6 border-t border-gray-200 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Modal Component to show Leave Details
+function LeaveDetailsModal({ isOpen, leave, onClose, onUpdateStatus }) {
+  if (!isOpen || !leave) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+        <div className="p-6 border-b border-gray-200">
+          <h3 className="text-2xl font-semibold text-gray-800">Leave Details</h3>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="space-y-2">
+            <p className="text-gray-700">
+              <strong>Employee Name:</strong> {leave.employeeName}
+            </p>
+            <p className="text-gray-700">
+              <strong>Employee ID:</strong> {leave.employeeId}
+            </p>
+            <p className="text-gray-700">
+              <strong>Leave Type:</strong> {leave.leaveType}
+            </p>
+            <p className="text-gray-700">
+              <strong>Start Date:</strong> {leave.startDate}
+            </p>
+            <p className="text-gray-700">
+              <strong>End Date:</strong> {leave.endDate}
+            </p>
+            <p className="text-gray-700">
+              <strong>Reason:</strong> {leave.reason}
+            </p>
+            <p className="text-gray-700">
+              <strong>Status:</strong>{" "}
+              <span
+                className={`px-3 py-1 rounded-full text-sm ${
+                  leave.status === "PENDING"
+                    ? "bg-yellow-200 text-yellow-700"
+                    : leave.status === "APPROVED"
+                    ? "bg-green-200 text-green-700"
+                    : "bg-red-200 text-red-700"
+                }`}
+              >
+                {leave.status}
+              </span>
+            </p>
+          </div>
+          {leave.status === "PENDING" && (
+            <div className="flex justify-center space-x-4">
+              <button
+                onClick={() => onUpdateStatus(leave.id, "APPROVED")}
+                className="p-2 bg-green-100 text-green-600 rounded-full hover:bg-green-200 transition-all"
+              >
+                <Check className="h-5 w-5" />
+              </button>
+              <button
+                onClick={() => onUpdateStatus(leave.id, "REJECTED")}
+                className="p-2 bg-red-100 text-red-600 rounded-full hover:bg-red-200 transition-all"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="p-6 border-t border-gray-200 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -37,39 +128,55 @@ export default function LeaveList() {
   const [error, setError] = useState(null);
   const [leaveBalances, setLeaveBalances] = useState([]);
   const [selectedLeaveBalance, setSelectedLeaveBalance] = useState(null);
+  const [selectedLeave, setSelectedLeave] = useState(null);
   const [year, setYear] = useState(new Date().getFullYear());
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('');
-  const [employeeIdFilter, setEmployeeIdFilter] = useState('');
+  const [isBalanceModalOpen, setIsBalanceModalOpen] = useState(false);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [employeeIdFilter, setEmployeeIdFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 4;
-
+  const itemsPerPage = 7;
+  const [searchTerm, setSearchTerm] = useState("");
+ 
   useEffect(() => {
     const fetchLeavesAndEmployees = async () => {
       try {
         const leaveData = await LeaveService.hr.getAllLeaves();
         const employeeData = await EmployeeService.getEmployees();
+        
+        // Get the logged-in user's role from local storage
+        const userRole = sessionStorage.getItem("userRole");
+  
+        // Create a map of employee roles
         const employeeMap = employeeData.reduce((map, emp) => {
-          map[emp.employeeId.toString()] = emp.fullName;
+          map[emp.employeeId.toString()] = {
+            fullName: emp.fullName,
+            role: emp.role
+          };
           return map;
         }, {});
-
-        const enrichedLeaves = leaveData.map((leave) => {
-          const employeeName = employeeMap[leave.employeeId.toString()] || "Unknown";
-          return {
+  
+        // Enrich leaves with employee names and filter based on HR role
+        const filteredLeaves = leaveData
+          .map((leave) => ({
             ...leave,
-            employeeName,
-          };
-        });
-
-        setLeaves(enrichedLeaves);
+            employeeName: employeeMap[leave.employeeId.toString()]?.fullName || "Unknown",
+            employeeRole: employeeMap[leave.employeeId.toString()]?.role || "Unknown"
+          }))
+          // .filter((leave) => userRole === "HR" || leave.employeeRole === "EMPLOYEE");
+  
+        setLeaves(filteredLeaves);
         setLoading(false);
       } catch (err) {
         setError("Error fetching leave or employee data.");
         setLoading(false);
       }
     };
+  
+    fetchLeavesAndEmployees();
+  
 
+  
     const fetchLeaveBalances = async () => {
       try {
         const balances = await LeaveService.hr.getLeaveBalances(year);
@@ -84,53 +191,87 @@ export default function LeaveList() {
     fetchLeaveBalances();
   }, [year]);
 
-  const handleUpdateStatus = (leaveId, status) => {
-    const requestBody = {
-      status: status.toUpperCase(),
-      remarks: status === "APPROVED" ? "Approved by HR" : "Rejected by HR",
-    };
-
-    LeaveService.hr.processLeaveRequest(leaveId, requestBody)
-      .then((updatedLeave) => {
-        setLeaves((prevLeaves) =>
-          prevLeaves.map((leave) =>
-            leave.id === leaveId ? { ...leave, status: updatedLeave.status } : leave
-          )
-        );
-      })
-      .catch(() => console.error("Error updating leave status."));
+  const handleUpdateStatus = async (leaveId, status) => {
+    try {
+      const updatedLeave = await LeaveService.hr.processLeaveRequest(leaveId, {
+        status: status.toUpperCase(),
+        remarks: status === "APPROVED" ? "Approved by HR" : "Rejected by HR",
+      });
+  
+      setLeaves((prevLeaves) =>
+        prevLeaves.map((leave) =>
+          leave.id === leaveId ? { ...leave, status: updatedLeave.status } : leave
+        )
+      );
+  
+      // Find the employee's balance and update it manually
+      setLeaveBalances((prevBalances) =>
+        prevBalances.map((balance) =>
+          balance.employeeId === updatedLeave.employeeId
+            ? {
+                ...balance,
+                usedLeaves: status === "APPROVED" ? balance.usedLeaves + 1 : balance.usedLeaves,
+                remainingLeaves:
+                  status === "APPROVED" ? balance.remainingLeaves - 1 : balance.remainingLeaves,
+              }
+            : balance
+        )
+      );
+    } catch (error) {
+      console.error("Error updating leave status.", error);
+    }
   };
+  
 
   const handleShowLeaveBalance = (employeeId) => {
     const balance = leaveBalances.find(
       (balance) => balance.employeeId === employeeId
     );
     setSelectedLeaveBalance(balance || null);
-    setIsModalOpen(true);
+    setIsBalanceModalOpen(true);
   };
 
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
+  const handleShowLeaveDetails = (leave) => {
+    setSelectedLeave(leave);
+    setIsDetailsModalOpen(true);
+  };
+
+  const handleCloseBalanceModal = () => {
+    setIsBalanceModalOpen(false);
     setSelectedLeaveBalance(null);
+  };
+
+  const handleCloseDetailsModal = () => {
+    setIsDetailsModalOpen(false);
+    setSelectedLeave(null);
   };
 
   // Filtered and paginated leaves
   const filteredLeaves = leaves.filter((leave) => {
     const statusMatch = statusFilter ? leave.status === statusFilter : true;
-    const employeeMatch = employeeIdFilter ? leave.employeeId === employeeIdFilter : true;
+    const employeeMatch = employeeIdFilter
+      ? leave.employeeId.toString().includes(employeeIdFilter)
+      : true;
     return statusMatch && employeeMatch;
   });
 
   // Pagination logic
   const indexOfLastLeave = currentPage * itemsPerPage;
   const indexOfFirstLeave = indexOfLastLeave - itemsPerPage;
-  const currentLeaves = filteredLeaves.slice(indexOfFirstLeave, indexOfLastLeave);
+  const currentLeaves = filteredLeaves.slice(
+    indexOfFirstLeave,
+    indexOfLastLeave
+  );
 
-  const totalPages = Math.ceil(filteredLeaves.length / itemsPerPage);
+const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / itemsPerPage));
 
-  const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber);
-  };
+const handlePageChange = (pageNumber) => {
+  if (pageNumber < 1 || pageNumber > totalPages) return;
+  setCurrentPage(pageNumber);
+};
+
+const isPrevDisabled = currentPage === 1;
+const isNextDisabled = currentPage >= totalPages;
 
   if (loading) {
     return <div className="text-center">Loading...</div>;
@@ -143,44 +284,81 @@ export default function LeaveList() {
   return (
     <div className="p-8 bg-gray-50 min-h-screen">
       {/* Header and Filters */}
+      <h1 className="text-3xl font-bold mb-4 text-gray-700">
+          Leave Requests
+        </h1>
       <div className="flex justify-between items-center mb-6">
-      <h1 className="text-3xl font-bold mb-4 text-gray-700">Leave Requests</h1>
-        <div className="flex items-center space-x-4 bg-gray-200 p-3 rounded-lg shadow-lg">
+      <div className="mb-4 relative overflow-hidden">
+      <input
+          type="text"
+          placeholder="Search employees..."
+          value={employeeIdFilter}
+          onChange={(e) => setEmployeeIdFilter(e.target.value)}
+          className="w-80 p-2 pl-12 border rounded-md"
+        />
+        <Search className="h-5 w-5 text-gray-400 absolute left-4 top-1/2 transform -translate-y-1/2" />
+       </div>
+        <div className="flex items-center space-x-4 p-3 rounded-lg ">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="p-3 pr-1 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="p-3 pr-1 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2"
           >
             <option value="">All Status</option>
             <option value="PENDING">Pending</option>
             <option value="APPROVED">Approved</option>
             <option value="REJECTED">Rejected</option>
           </select>
-          {/* <input
-            type="text"
-            placeholder="Employee ID"
-            value={employeeIdFilter}
-            onChange={(e) => setEmployeeIdFilter(e.target.value)}
-            className="p-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          /> */}
         </div>
       </div>
 
-      <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
-        {currentLeaves.length > 0 ? (
-          currentLeaves.map((leave) => (
-            <div key={leave.id} className="bg-white rounded-lg shadow-lg p-6 hover:shadow-2xl transition-all">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-800">{leave.employeeName}</h3>
-                  <h4 className="text-sm text-gray-600">Employee Id: {leave.employeeId}</h4>
-                  <p className="text-gray-600 mt-2">Leave Type: {leave.leaveType}</p>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {leave.startDate} to {leave.endDate}
-                  </p>
-                  <p className="mt-4 text-gray-700">{leave.reason}</p>
-                </div>
-                <div className="flex flex-col items-end">
+      {/* Table */}
+      <div className="bg-white rounded-lg shadow-lg overflow-hidden">
+        <table className="min-w-full">
+          <thead className="bg-gray-200">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Employee Name
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Employee ID
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Leave Type
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Start Date
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                End Date
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {currentLeaves.map((leave) => (
+              <tr key={leave.id}>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {leave.employeeName}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {leave.employeeId}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {leave.leaveType}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {leave.startDate}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {leave.endDate}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
                   <span
                     className={`px-3 py-1 rounded-full text-sm ${
                       leave.status === "PENDING"
@@ -192,62 +370,65 @@ export default function LeaveList() {
                   >
                     {leave.status}
                   </span>
-                  {leave.status === "PENDING" && (
-                    <div className="mt-4 flex space-x-4">
-                      <button
-                        onClick={() => handleUpdateStatus(leave.id, "APPROVED")}
-                        className="p-2 bg-green-100 text-green-600 rounded-full hover:bg-green-200"
-                      >
-                        <Check className="h-5 w-5" />
-                      </button>
-                      <button
-                        onClick={() => handleUpdateStatus(leave.id, "REJECTED")}
-                        className="p-2 bg-red-100 text-red-600 rounded-full hover:bg-red-200"
-                      >
-                        <X className="h-5 w-5" />
-                      </button>
-                    </div>
-                  )}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <button
+                    onClick={() => handleShowLeaveDetails(leave)}
+                    className="p-2 bg-blue-100 text-blue-600 rounded-full hover:bg-blue-200"
+                  >
+                    View
+                  </button>
                   <button
                     onClick={() => handleShowLeaveBalance(leave.employeeId)}
-                    className="mt-4 p-2 bg-blue-100 text-blue-600 rounded-full hover:bg-blue-200"
+                    className="ml-2 p-2 bg-green-100 text-green-600 rounded-full hover:bg-green-200"
                   >
                     Show Leave Balance
                   </button>
-                </div>
-              </div>
-            </div>
-          ))
-        ) : (
-          <p className="text-gray-600">No leave requests found.</p>
-        )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       {/* Pagination */}
       <div className="mt-6 flex justify-center items-center space-x-4">
         <button
           onClick={() => handlePageChange(currentPage - 1)}
-          disabled={currentPage === 1}
-          className="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 disabled:opacity-50"
+          disabled={isPrevDisabled}
+          className={`px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 ${
+            isPrevDisabled ? "opacity-50 cursor-not-allowed" : ""
+          }`}
         >
           Prev
         </button>
-        <span className="text-xl font-semibold">{currentPage}</span>
+        <span className="text-lg font-medium">
+          Page {currentPage} of {totalPages}
+        </span>
         <button
           onClick={() => handlePageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          className="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 disabled:opacity-50"
+          disabled={isNextDisabled}
+          className={`px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 ${
+            isNextDisabled ? "opacity-50 cursor-not-allowed" : ""
+          }`}
         >
           Next
         </button>
       </div>
 
-      {/* Leave Balance Modal */}
-      <LeaveBalanceModal
-        isOpen={isModalOpen}
-        leaveBalance={selectedLeaveBalance}
-        onClose={handleCloseModal}
-      />
+     
+<LeaveBalanceModal
+  isOpen={isBalanceModalOpen}
+  leaveBalance={selectedLeaveBalance}
+  onClose={handleCloseBalanceModal}
+/>
+
+<LeaveDetailsModal
+  isOpen={isDetailsModalOpen}
+  leave={selectedLeave}
+  onClose={handleCloseDetailsModal}
+  onUpdateStatus={handleUpdateStatus}
+/>
     </div>
   );
 }
