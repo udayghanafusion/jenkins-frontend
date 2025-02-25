@@ -56,8 +56,8 @@ export default function EditEmployee({ employee, onClose, onSave, endpoint }) {
     { label: "Date of Birth", name: "dateOfBirth", value: editedEmployee.dateOfBirth, readOnly: true },
     { label: "Designation", name: "designation", value: editedEmployee.designation, readOnly: false },
     { label: "Date of Joining", name: "dateOfJoining", value: editedEmployee.dateOfJoining, readOnly: true },
-    { label: "Status", name: "status", value: editedEmployee.status, options: ["ACTIVE", "INACTIVE"], readOnly: false },
-    { label: "Department", name: "department", value: editedEmployee.department, options: ["React Js", "Java", "DevOps", "HR"], readOnly: false },
+    { label: "Status", name: "status", value: editedEmployee.status, type: "select", options: ["ACTIVE", "INACTIVE"], readOnly: false }, // Added type: "select"
+    { label: "Department", name: "department", value: editedEmployee.department, type: "select", options: ["React Js", "Java", "DevOps", "HR"], readOnly: false }, // Added type: "select"
     { label: "Employment Type", name: "employeeType", value: editedEmployee.employeeType, readOnly: true },
     { label: "Basic Salary", name: "basicSalary", value: editedEmployee.basicSalary, readOnly: false },
     { label: "Address", name: "address", value: editedEmployee.address, readOnly: true },

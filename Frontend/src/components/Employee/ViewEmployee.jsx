@@ -8,6 +8,7 @@ const ViewEmployee = ({ employee, onClose }) => {
     { label: "Email", key: "email" },
     { label: "Employee ID", key: "employeeId" },
     { label: "Phone Number", key: "phoneNumber" },
+    { label: "Personal Email", key: "targetEmail" },
     { label: "Gender", key: "gender" },
     { label: "Date of Birth", key: "dateOfBirth" },
     { label: "Designation", key: "designation" },

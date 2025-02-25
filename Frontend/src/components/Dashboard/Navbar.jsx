@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, User, Calendar, Clock, FileText } from 'lucide-react';
 import { AuthService } from '../../service/authService';
@@ -10,6 +10,7 @@ export default function Navbar() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+  const dropdownRef = useRef(null); // Ref for the dropdown
 
   const { user, isAuthenticated } = AuthService.getUserData();
   const employeeId = user?.employeeId;
@@ -48,6 +49,25 @@ export default function Navbar() {
     };
     fetchEmployeeName();
   }, [employeeId]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setDropdownOpen(false);
+      }
+    };
+
+    // Add event listener when the dropdown is open
+    if (dropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    // Cleanup the event listener
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [dropdownOpen]);
 
   if (!isAuthenticated) {
     navigate('/login');
@@ -104,7 +124,7 @@ export default function Navbar() {
     <nav className="bg-teal-600 shadow-md p-3.5">
       <div className="flex justify-between items-center">
         <h1 className="text-xl font-bold text-white">Hi, <i>{userName}!!</i></h1>
-        <div className="relative">
+        <div className="relative" ref={dropdownRef}>
           <button
             onClick={toggleDropdown}
             className="w-10 h-10 rounded-full bg-white text-teal-600 flex items-center justify-center font-bold"

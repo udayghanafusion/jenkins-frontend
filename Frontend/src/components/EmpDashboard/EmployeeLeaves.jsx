@@ -25,20 +25,28 @@ export default function EmployeeLeaves() {
 
   // Fetch leaves and leave balance
   useEffect(() => {
-    const fetchLeavesAndBalance = async () => {
-      if (user) {
-        try {
-          const userLeaves = await LeaveService.employee.getLeaves();
-          const currentLeaveBalance = await LeaveService.employee.getLeaveBalance();
-          setLeaves(userLeaves);
-          setLeaveBalance(currentLeaveBalance);
-        } catch (error) {
-          console.error("Error fetching leaves or leave balance:", error.response?.data || error.message);
-        }
-      }
-    };
     fetchLeavesAndBalance();
   }, [user]);
+
+  const fetchLeavesAndBalance = async () => {
+    if (user) {
+      try {
+        const userLeaves = await LeaveService.employee.getLeaves();
+        const currentLeaveBalance = await LeaveService.employee.getLeaveBalance();
+
+        // Process leave balance data
+        const balance = currentLeaveBalance.reduce((acc, balance) => {
+          acc[balance.leaveType.toLowerCase() + "Leave"] = balance.remainingLeaves;
+          return acc;
+        }, {});
+
+        setLeaves(userLeaves);
+        setLeaveBalance(balance);
+      } catch (error) {
+        console.error("Error fetching leaves or leave balance:", error.response?.data || error.message);
+      }
+    }
+  };
 
   // Handle leave request submission
   const handleSubmit = async (e) => {
@@ -84,7 +92,7 @@ export default function EmployeeLeaves() {
         </button>
       </div>
 
-      {/* Leave Balance Section
+      {/* Leave Balance Section */}
       <div className="mb-6 bg-white p-6 rounded-lg shadow-xl">
         <h3 className="text-lg font-semibold text-gray-800 mb-4">Leave Balance</h3>
         <div className="grid grid-cols-2 gap-4">
@@ -96,12 +104,8 @@ export default function EmployeeLeaves() {
             <p className="text-sm text-green-800">Casual Leave</p>
             <p className="text-2xl font-bold text-green-600">{leaveBalance.casualLeave || 0} days</p>
           </div>
-          {/* <div className="bg-yellow-100 p-4 rounded-lg">
-            <p className="text-sm text-yellow-800">Floater Leave</p>
-            <p className="text-2xl font-bold text-yellow-600">{leaveBalance.floaterLeave || 0} days</p>
-          </div> */}
-        {/* </div>
-      </div> */}
+        </div>
+      </div>
 
       {/* Leave Request Form */}
       {showForm && (

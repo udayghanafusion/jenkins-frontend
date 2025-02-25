@@ -12,27 +12,30 @@ function LeaveBalanceModal({ isOpen, leaveBalance, onClose }) {
       <div className="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
         <div className="p-6 border-b border-gray-200">
           <h3 className="text-2xl font-semibold text-gray-800">
-            Leave Balance for {leaveBalance.leaveType}
+            Leave Balances for Employee {leaveBalance[0].employeeId}
           </h3>
         </div>
         <div className="p-6 space-y-4">
-          <div className="space-y-2">
-            <p className="text-gray-700">
-              <strong>Employee ID:</strong> {leaveBalance.employeeId}
-            </p>
-            <p className="text-gray-700">
-              <strong>Total Leaves:</strong> {leaveBalance.totalLeaves}
-            </p>
-            <p className="text-gray-700">
-              <strong>Used Leaves:</strong> {leaveBalance.usedLeaves}
-            </p>
-            <p className="text-gray-700">
-              <strong>Remaining Leaves:</strong> {leaveBalance.remainingLeaves}
-            </p>
-            <p className="text-gray-700">
-              <strong>Year:</strong> {leaveBalance.year}
-            </p>
-          </div>
+          {leaveBalance.map((balance) => (
+            <div key={balance.id} className="space-y-2">
+              <p className="text-gray-700">
+                <strong>Leave Type:</strong> {balance.leaveType}
+              </p>
+              <p className="text-gray-700">
+                <strong>Total Leaves:</strong> {balance.totalLeaves}
+              </p>
+              <p className="text-gray-700">
+                <strong>Used Leaves:</strong> {balance.usedLeaves}
+              </p>
+              <p className="text-gray-700">
+                <strong>Remaining Leaves:</strong> {balance.remainingLeaves}
+              </p>
+              <p className="text-gray-700">
+                <strong>Year:</strong> {balance.year}
+              </p>
+              <hr className="my-2" />
+            </div>
+          ))}
         </div>
         <div className="p-6 border-t border-gray-200 flex justify-end">
           <button
@@ -137,59 +140,50 @@ export default function LeaveList() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 7;
   const [searchTerm, setSearchTerm] = useState("");
- 
+
   useEffect(() => {
-    const fetchLeavesAndEmployees = async () => {
-      try {
-        const leaveData = await LeaveService.hr.getAllLeaves();
-        const employeeData = await EmployeeService.getEmployees();
-        
-        // Get the logged-in user's role from local storage
-        const userRole = sessionStorage.getItem("userRole");
-  
-        // Create a map of employee roles
-        const employeeMap = employeeData.reduce((map, emp) => {
-          map[emp.employeeId.toString()] = {
-            fullName: emp.fullName,
-            role: emp.role
-          };
-          return map;
-        }, {});
-  
-        // Enrich leaves with employee names and filter based on HR role
-        const filteredLeaves = leaveData
-          .map((leave) => ({
-            ...leave,
-            employeeName: employeeMap[leave.employeeId.toString()]?.fullName || "Unknown",
-            employeeRole: employeeMap[leave.employeeId.toString()]?.role || "Unknown"
-          }))
-          // .filter((leave) => userRole === "HR" || leave.employeeRole === "EMPLOYEE");
-  
-        setLeaves(filteredLeaves);
-        setLoading(false);
-      } catch (err) {
-        setError("Error fetching leave or employee data.");
-        setLoading(false);
-      }
-    };
-  
-    fetchLeavesAndEmployees();
-  
-
-  
-    const fetchLeaveBalances = async () => {
-      try {
-        const balances = await LeaveService.hr.getLeaveBalances(year);
-        setLeaveBalances(balances);
-      } catch (err) {
-        setError("Error fetching leave balances.");
-        setLoading(false);
-      }
-    };
-
     fetchLeavesAndEmployees();
     fetchLeaveBalances();
   }, [year]);
+
+  const fetchLeavesAndEmployees = async () => {
+    try {
+      const leaveData = await LeaveService.hr.getAllLeaves();
+      const employeeData = await EmployeeService.getEmployees();
+
+      // Create a map of employee roles
+      const employeeMap = employeeData.reduce((map, emp) => {
+        map[emp.employeeId.toString()] = {
+          fullName: emp.fullName,
+          role: emp.role,
+        };
+        return map;
+      }, {});
+
+      // Enrich leaves with employee names
+      const filteredLeaves = leaveData.map((leave) => ({
+        ...leave,
+        employeeName: employeeMap[leave.employeeId.toString()]?.fullName || "Unknown",
+        employeeRole: employeeMap[leave.employeeId.toString()]?.role || "Unknown",
+      }));
+
+      setLeaves(filteredLeaves);
+      setLoading(false);
+    } catch (err) {
+      setError("Error fetching leave or employee data.");
+      setLoading(false);
+    }
+  };
+
+  const fetchLeaveBalances = async () => {
+    try {
+      const balances = await LeaveService.hr.getLeaveBalances(year);
+      setLeaveBalances(balances);
+    } catch (err) {
+      setError("Error fetching leave balances.");
+      setLoading(false);
+    }
+  };
 
   const handleUpdateStatus = async (leaveId, status) => {
     try {
@@ -197,14 +191,14 @@ export default function LeaveList() {
         status: status.toUpperCase(),
         remarks: status === "APPROVED" ? "Approved by HR" : "Rejected by HR",
       });
-  
+
       setLeaves((prevLeaves) =>
         prevLeaves.map((leave) =>
           leave.id === leaveId ? { ...leave, status: updatedLeave.status } : leave
         )
       );
-  
-      // Find the employee's balance and update it manually
+
+      // Update leave balances
       setLeaveBalances((prevBalances) =>
         prevBalances.map((balance) =>
           balance.employeeId === updatedLeave.employeeId
@@ -221,13 +215,12 @@ export default function LeaveList() {
       console.error("Error updating leave status.", error);
     }
   };
-  
 
   const handleShowLeaveBalance = (employeeId) => {
-    const balance = leaveBalances.find(
-      (balance) => balance.employeeId === employeeId
+    const balances = leaveBalances.filter(
+      (balance) => balance.employeeId === Number(employeeId)
     );
-    setSelectedLeaveBalance(balance || null);
+    setSelectedLeaveBalance(balances.length > 0 ? balances : null);
     setIsBalanceModalOpen(true);
   };
 
@@ -258,20 +251,17 @@ export default function LeaveList() {
   // Pagination logic
   const indexOfLastLeave = currentPage * itemsPerPage;
   const indexOfFirstLeave = indexOfLastLeave - itemsPerPage;
-  const currentLeaves = filteredLeaves.slice(
-    indexOfFirstLeave,
-    indexOfLastLeave
-  );
+  const currentLeaves = filteredLeaves.slice(indexOfFirstLeave, indexOfLastLeave);
 
-const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / itemsPerPage));
+  const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / itemsPerPage));
 
-const handlePageChange = (pageNumber) => {
-  if (pageNumber < 1 || pageNumber > totalPages) return;
-  setCurrentPage(pageNumber);
-};
+  const handlePageChange = (pageNumber) => {
+    if (pageNumber < 1 || pageNumber > totalPages) return;
+    setCurrentPage(pageNumber);
+  };
 
-const isPrevDisabled = currentPage === 1;
-const isNextDisabled = currentPage >= totalPages;
+  const isPrevDisabled = currentPage === 1;
+  const isNextDisabled = currentPage >= totalPages;
 
   if (loading) {
     return <div className="text-center">Loading...</div>;
@@ -284,21 +274,19 @@ const isNextDisabled = currentPage >= totalPages;
   return (
     <div className="p-8 bg-gray-50 min-h-screen">
       {/* Header and Filters */}
-      <h1 className="text-3xl font-bold mb-4 text-gray-700">
-          Leave Requests
-        </h1>
+      <h1 className="text-3xl font-bold mb-4 text-gray-700">Leave Requests</h1>
       <div className="flex justify-between items-center mb-6">
-      <div className="mb-4 relative overflow-hidden">
-      <input
-          type="text"
-          placeholder="Search employees..."
-          value={employeeIdFilter}
-          onChange={(e) => setEmployeeIdFilter(e.target.value)}
-          className="w-80 p-2 pl-12 border rounded-md"
-        />
-        <Search className="h-5 w-5 text-gray-400 absolute left-4 top-1/2 transform -translate-y-1/2" />
-       </div>
-        <div className="flex items-center space-x-4 p-3 rounded-lg ">
+        <div className="mb-4 relative overflow-hidden">
+          <input
+            type="text"
+            placeholder="Enter Employee Id here..."
+            value={employeeIdFilter}
+            onChange={(e) => setEmployeeIdFilter(e.target.value)}
+            className="w-80 p-2 pl-12 border rounded-md"
+          />
+          <Search className="h-5 w-5 text-gray-400 absolute left-4 top-1/2 transform -translate-y-1/2" />
+        </div>
+        <div className="flex items-center space-x-4 p-3 rounded-lg">
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -343,21 +331,11 @@ const isNextDisabled = currentPage >= totalPages;
           <tbody className="bg-white divide-y divide-gray-200">
             {currentLeaves.map((leave) => (
               <tr key={leave.id}>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {leave.employeeName}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {leave.employeeId}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {leave.leaveType}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {leave.startDate}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {leave.endDate}
-                </td>
+                <td className="px-6 py-4 whitespace-nowrap">{leave.employeeName}</td>
+                <td className="px-6 py-4 whitespace-nowrap">{leave.employeeId}</td>
+                <td className="px-6 py-4 whitespace-nowrap">{leave.leaveType}</td>
+                <td className="px-6 py-4 whitespace-nowrap">{leave.startDate}</td>
+                <td className="px-6 py-4 whitespace-nowrap">{leave.endDate}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span
                     className={`px-3 py-1 rounded-full text-sm ${
@@ -416,19 +394,19 @@ const isNextDisabled = currentPage >= totalPages;
         </button>
       </div>
 
-     
-<LeaveBalanceModal
-  isOpen={isBalanceModalOpen}
-  leaveBalance={selectedLeaveBalance}
-  onClose={handleCloseBalanceModal}
-/>
+      {/* Modals */}
+      <LeaveBalanceModal
+        isOpen={isBalanceModalOpen}
+        leaveBalance={selectedLeaveBalance}
+        onClose={handleCloseBalanceModal}
+      />
 
-<LeaveDetailsModal
-  isOpen={isDetailsModalOpen}
-  leave={selectedLeave}
-  onClose={handleCloseDetailsModal}
-  onUpdateStatus={handleUpdateStatus}
-/>
+      <LeaveDetailsModal
+        isOpen={isDetailsModalOpen}
+        leave={selectedLeave}
+        onClose={handleCloseDetailsModal}
+        onUpdateStatus={handleUpdateStatus}
+      />
     </div>
   );
 }

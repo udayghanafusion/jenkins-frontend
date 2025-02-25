@@ -86,18 +86,18 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
         "Date of Joining must be within 3 months past or future.";
     }
 
-    const fullNameRegex = (/^[A-Za-z]+( [A-Za-z]+){1,3}$/);
-    if (!fullNameRegex.test(employeeData.fullName)) {
-      newErrors.fullName =
-        "Full name must contain first and last name, each starting with a capital letter, separated by one space";
-    }
+    const fullNameRegex = /^[A-Z][a-z]+ [A-Z][a-z]+$/;
+if (!fullNameRegex.test(employeeData.fullName)) {
+  newErrors.fullName =
+    "Full name must contain first and last name, each starting with a capital letter, separated by one space.";
+}
 
-    const passwordRegex =
-      /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
-    if (!passwordRegex.test(employeeData.password)) {
-      newErrors.password =
-        "Password must include at least 8 characters, an uppercase letter, a number, and a special character.";
-    }
+const passwordRegex =
+/^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=])(?!.*\s).*$/;
+if (!passwordRegex.test(employeeData.password)) {
+newErrors.password =
+  "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character.";
+}
 
     const phoneRegexStart = /^\+\d{1,3}[6-9]/; 
     const phoneRegexLength = /^\+\d{1,3}[6-9]\d{9}$/; 
@@ -109,10 +109,16 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
         newErrors.phoneNumber = "Phone number must be exactly 10 digits (excluding country code).";
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.com$/;
-    if (!emailRegex.test(employeeData.email)) {
-      newErrors.email = "Email must be valid and end with '.com'.";
-    }
+    const emailRegex = /^[A-Za-z0-9+_.-]+@(gmail\.com|outlook\.com)$/;
+if (!emailRegex.test(employeeData.email)) {
+  newErrors.email = "Email must end with @gmail.com or @outlook.com.";
+}
+
+
+const targetEmailRegex = /^[A-Za-z0-9+_.-]+@(gmail\.com|outlook\.com)$/;
+if (!targetEmailRegex.test(employeeData.targetEmail)) {
+  newErrors.targetEmail = "Email must end with @gmail.com or @outlook.com.";
+}
 
     if (
       isNaN(employeeData.basicSalary) ||
@@ -121,16 +127,24 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
       newErrors.basicSalary = "Basic salary must be a positive number.";
     }
 
-    const addressRegex = /^[A-Za-z0-9 ,./-]{10,150}$/;
-    if (!addressRegex.test(employeeData.address)) {
-      newErrors.address =
-        "Enter Valid Address";
-    }
+    const addressRegex = /^[#.0-9a-zA-Z\s,\-/]+$/;
+if (!addressRegex.test(employeeData.address)) {
+  newErrors.address =
+    "Address can only contain letters, numbers, spaces, and the following special characters: # . , - /.";
+}
 
-    const designationRegex = /^[A-Za-z]{6,150}$/;
+    const designationRegex = /^[A-Za-z ]{5,50}$/;
     if (!designationRegex.test(employeeData.designation)) {
       newErrors.designation =
         "Designation must be between 6 and 50 characters";
+    }
+
+    if (
+      employeeData.designation.length < 5 ||
+      employeeData.designation.length > 50
+    ) {
+      newErrors.designation =
+        "Designation must be between 5 and 50 characters.";
     }
 
     setErrors(newErrors);
@@ -155,7 +169,7 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+  
     if (validate()) {
       try {
         const response = await axios.post(
@@ -174,17 +188,20 @@ const EmployeeForm = ({ onClose, role, onEmployeeAdded, endpoint }) => {
           onClose();
         }, 2000);
       } catch (error) {
-        if (error.response && error.response.status === 409) {
+        if (error.response && error.response.data.errors) {
+          // Handle backend validation errors
+          setErrors(error.response.data.errors);
+        } else if (error.response && error.response.status === 500) {
           const errorMessage = error.response.data.error;
           if (errorMessage.includes("Email")) {
             setErrors((prevErrors) => ({
               ...prevErrors,
-              email: "Email already registered",
+              email: "Email already registered.",
             }));
-          } else if (errorMessage.includes("Phone")) {
+          } else if (errorMessage.includes("Duplicate entry")) {
             setErrors((prevErrors) => ({
               ...prevErrors,
-              phoneNumber: "Phone number already registered",
+              phoneNumber: "Phone number already registered.",
             }));
           }
         } else {

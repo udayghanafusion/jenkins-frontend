@@ -68,12 +68,36 @@ const Attendance = () => {
     return new Date().toISOString().split("T")[0];
   }
 
-  // ✅ Pagination Logic (Fixing `currentRecords` Issue)
+  // ✅ Pagination Logic
   const lastIndex = currentPage * recordsPerPage;
   const firstIndex = lastIndex - recordsPerPage;
   const currentRecords = attendanceData.slice(firstIndex, lastIndex);
   const totalPages = Math.ceil(attendanceData.length / recordsPerPage);
-  
+
+  // ✅ Helper function to format time
+  const formatTime = (time) => {
+    if (!time) return "N/A"; // Handle null or undefined
+    try {
+      return new Date(time).toLocaleTimeString();
+    } catch (error) {
+      console.error("Error formatting time:", error);
+      return "N/A";
+    }
+  };
+
+  // ✅ Helper function to format working hours
+  const formatWorkingHours = (workingHours) => {
+    if (!workingHours) return "00:00:00"; // Handle null or undefined
+
+    // Assuming workingHours is in hours (e.g., 0.016666666666666666 = 1 minute)
+    const totalSeconds = Math.round(workingHours * 3600); // Convert hours to seconds
+
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  };
 
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
@@ -147,15 +171,11 @@ const Attendance = () => {
                   <td className="p-3 border">
                     {employees.find((emp) => emp.employeeId === record.employeeId)?.fullName || "N/A"}
                   </td>
-                  <td className="p-3 border">
-                    {record.checkInTime ? new Date(record.checkInTime).toLocaleTimeString() : "N/A"}
-                  </td>
-                  <td className="p-3 border">
-                    {record.checkOutTime ? new Date(record.checkOutTime).toLocaleTimeString() : "N/A"}
-                  </td>
+                  <td className="p-3 border">{formatTime(record.checkIn)}</td>
+                  <td className="p-3 border">{formatTime(record.checkOut)}</td>
                   <td className="p-3 border">{record.workDescription || "N/A"}</td>
                   <td className="p-3 border">
-                    {record.workingHours ? new Date(record.workingHours * 1000).toISOString().substr(11, 8) : "00:00:00"}
+                    {formatWorkingHours(record.workingHours)}
                   </td>
                   <td className="p-3 border">{record.date ? new Date(record.date).toLocaleDateString() : "N/A"}</td>
                   <td className="p-3 border">{record.status || "N/A"}</td>

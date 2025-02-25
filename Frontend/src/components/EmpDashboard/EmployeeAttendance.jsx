@@ -5,11 +5,28 @@ import { AuthService } from "../../service/authService";
 const formatTime = (timeString) => {
   if (!timeString) return "--:--";
   try {
-    return timeString.split("T")[1]?.split(".")[0]?.slice(0, 5) || "--:--";
+    const time = timeString.split("T")[1]?.split(".")[0]?.slice(0, 5) || "--:--";
+    const [hours, minutes] = time.split(":");
+    const formattedHours = ((hours % 12) || 12).toString().padStart(2, '0');
+    const period = hours >= 12 ? 'PM' : 'AM';
+    return `${formattedHours}:${minutes} ${period}`;
   } catch (error) {
     console.error("Error formatting time:", error.message);
     return "--:--";
   }
+};
+
+const calculateWorkingHours = (checkIn, checkOut) => {
+  if (!checkIn || !checkOut) return "00:00:00";
+  const checkInTime = new Date(checkIn).getTime();
+  const checkOutTime = new Date(checkOut).getTime();
+  const diff = checkOutTime - checkInTime;
+
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 };
 
 const EmployeeAttendance = () => {
@@ -128,8 +145,35 @@ const EmployeeAttendance = () => {
               ? `Check Out (${Math.floor(timer / 3600)}h ${Math.floor((timer % 3600) / 60)}m ${timer % 60}s)`
               : "Check In"}
           </button>
-        </div>
+          
+          {showPopup && (
+            <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 z-50">
+              <div className="bg-white shadow-lg rounded-lg p-10 w-96 text-center">
+                <p className="text-lg text-gray-700 font-semibold">You are logging out early. Do you wish to continue?</p>
+                <div className="flex justify-center gap-6 mt-6">
+                  <button
+                    className="bg-red-500 text-white px-6 py-2 rounded-lg"
+                    onClick={() => {
+                      setAllowCheckout(true);
+                      setShowPopup(false);
+                    }}
+                  >
+                    Yes
+                  </button>
+                  <button
+                    className="bg-gray-300 px-6 py-2 rounded-lg"
+                    onClick={() => setShowPopup(false)}
+                  >
+                    No
+                  </button>
+                  </div>
+              </div>
+            </div>
+          )}
+                  
       </div>
+        </div>
+      
       {isCheckedIn && (
         <div className="mb-4">
           <textarea
@@ -157,7 +201,7 @@ const EmployeeAttendance = () => {
               <td className="px-6 py-4">{record.date.split("T")[0]}</td>
               <td className="px-6 py-4">{formatTime(record.checkIn)}</td>
               <td className="px-6 py-4">{formatTime(record.checkOut)}</td>
-              <td className="px-6 py-4">{record.workingHours}</td>
+              <td className="px-6 py-4">{calculateWorkingHours(record.checkIn, record.checkOut)}</td>
               <td className="px-6 py-4">{record.workDescription}</td>
               <td className="px-6 py-4">{record.status}</td>
             </tr>
@@ -167,5 +211,4 @@ const EmployeeAttendance = () => {
     </div>
   );
 };
-
 export default EmployeeAttendance;
