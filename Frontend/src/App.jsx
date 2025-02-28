@@ -37,6 +37,7 @@ function App() {
           <Route path="/admin/dashboard/assets" element={<AssetTracking />}></Route>
           <Route path="/admin/dashboard/documents" element={<Documents />}></Route>
           <Route path="/admin/dashboard/profile" element={<EmployeeProfile />}></Route>
+          <Route path="/admin/dashboard/change-password" element={<ChangePassword />}></Route>
         </Route>
         <Route path="/hr/dashboard" element={<HrDashboard />}>
           <Route index element={<AdminSummary />}></Route>
@@ -51,6 +52,7 @@ function App() {
           <Route path="/hr/dashboard/my-leaves" element={<EmployeeLeaves />}></Route>
           <Route path="/hr/dashboard/my-attendance" element={<EmployeeAttendance />}></Route>
           <Route path="/hr/dashboard/my-documents" element={<MyDocuments />}></Route>
+          <Route path="/hr/dashboard/change-password" element={<ChangePassword />}></Route>
         </Route>
         <Route path="/temporary/admin/dashboard" element={<TemporarayAdminDashboard/>}>
           <Route index element={<AdminSummary />}></Route>
@@ -65,6 +67,7 @@ function App() {
           <Route path="/temporary/admin/dashboard/my-leaves" element={<EmployeeLeaves />}></Route>
           <Route path="/temporary/admin/dashboard/my-attendance" element={<EmployeeAttendance />}></Route>
           <Route path="/temporary/admin/dashboard/my-documents" element={<MyDocuments />}></Route>
+          <Route path="/temporary/admin/dashboard/change-password" element={<ChangePassword />}></Route>
         </Route>
         <Route path="/employee/dashboard" element={<EmployeeDashboard />}>
           <Route index element={<EmployeeProfile />}></Route>

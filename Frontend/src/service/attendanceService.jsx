@@ -47,15 +47,6 @@ export const AttendanceService = {
 
 
   // HR Attendance Endpoints
-  getAllAttendance: async (date) => {
-    const response = await fetch(
-      `${attendanceServiceLink}/api/hr/attendance?date=${date}`
-    );
-    if (!response.ok) {
-      throw new Error("Failed to fetch all attendance records.");
-    }
-    return response.json();
-  },
 
   getAllAttendanceSummary: async (startDate, endDate) => {
     const response = await fetch(
@@ -63,6 +54,16 @@ export const AttendanceService = {
     );
     if (!response.ok) {
       throw new Error("Failed to fetch all attendance summaries.");
+    }
+    return response.json();
+  },
+
+  getAttendanceSummaryByEmployee: async (employeeId, startDate, endDate) => {
+    const response = await fetch(
+      `${attendanceServiceLink}/api/hr/attendance/${employeeId}/range?startDate=${startDate}&endDate=${endDate}`
+    );
+    if (!response.ok) {
+      throw new Error("Failed to fetch attendance summary for the employee.");
     }
     return response.json();
   },

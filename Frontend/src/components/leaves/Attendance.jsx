@@ -20,7 +20,13 @@ const Attendance = () => {
 
   const fetchAttendance = async (startDate, endDate) => {
     try {
-      const data = await AttendanceService.getAllAttendanceSummary(startDate, endDate);
+      let data;
+      if (selectedEmployeeId) {
+        data = await AttendanceService.getAttendanceSummaryByEmployee(selectedEmployeeId, startDate, endDate);
+      } else {
+        data = await AttendanceService.getAllAttendanceSummary(startDate, endDate);
+      }
+      
       setAttendanceData(data);
       setCurrentPage(1);
       setError(null);
@@ -28,6 +34,7 @@ const Attendance = () => {
       setError("Failed to fetch attendance. Please check the dates and try again.");
     }
   };
+  
 
   const handleDownload = async () => {
     try {

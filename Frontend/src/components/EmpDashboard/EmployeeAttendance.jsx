@@ -17,7 +17,7 @@ const formatTime = (timeString) => {
 };
 
 const calculateWorkingHours = (checkIn, checkOut) => {
-  if (!checkIn || !checkOut) return "00:00:00";
+  if (!checkIn || !checkOut) return "--:--";
   const checkInTime = new Date(checkIn).getTime();
   const checkOutTime = new Date(checkOut).getTime();
   const diff = checkOutTime - checkInTime;
@@ -26,7 +26,7 @@ const calculateWorkingHours = (checkIn, checkOut) => {
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
   const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
 };
 
 const EmployeeAttendance = () => {
@@ -36,6 +36,7 @@ const EmployeeAttendance = () => {
   const [workDescription, setWorkDescription] = useState("");
   const [timer, setTimer] = useState(0);
   const [showPopup, setShowPopup] = useState(false);
+  const [showWorkDescPopup,setShowWorkDescPopup] = useState(false);
   const [allowCheckout, setAllowCheckout] = useState(false);
   const [checkInTimestamp, setCheckInTimestamp] = useState(null);
 
@@ -112,6 +113,12 @@ const EmployeeAttendance = () => {
 
   const handleCheckOut = async () => {
     if (!isCheckedIn || !allowCheckout) return;
+    
+    if (!workDescription.trim()) {
+      setShowWorkDescPopup(true);;
+      return;
+    }
+
     try {
       await AttendanceService.checkOut(employeeId, workDescription);
       setWorkDescription("");
@@ -170,7 +177,21 @@ const EmployeeAttendance = () => {
               </div>
             </div>
           )}
-                  
+         
+              {/* Popup for missing work description */}
+      {showWorkDescPopup && (
+        <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 z-50">
+          <div className="bg-white shadow-lg rounded-lg p-6 w-96 text-center">
+            <p className="text-lg text-gray-700 font-semibold">Work description is required before checking out.</p>
+            <button className="mt-4 bg-blue-500 text-white px-6 py-2 rounded-lg" onClick={() => setShowWorkDescPopup(false)}>
+              OK
+            </button>
+          </div>
+        </div>
+      )}
+
+
+
       </div>
         </div>
       

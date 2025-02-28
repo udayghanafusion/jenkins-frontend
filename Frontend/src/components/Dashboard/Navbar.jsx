@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, User, Calendar, Clock, FileText } from 'lucide-react';
+import { LogOut, User, Calendar, Clock, FileText, Lock } from 'lucide-react';
 import { AuthService } from '../../service/authService';
 import { EmployeeService } from '../../service/employeeService';
 
@@ -132,7 +132,7 @@ export default function Navbar() {
             {firstLetter}
           </button>
           {dropdownOpen && (
-            <div className="absolute right-0 mt-2 w-48 bg-white shadow-lg rounded-lg p-2 z-50">
+            <div className="absolute right-0 mt-2 w-60 bg-white shadow-lg rounded-lg p-2 z-50">
               {userRole === 'HR' || userRole === 'TEMPORARY_ADMIN' ? (
                 <>
                   <button
@@ -163,8 +163,17 @@ export default function Navbar() {
                     <FileText className="h-5 w-5 text-teal-600" />
                     <span>My Documents</span>
                   </button>
+                  <button
+                onClick={() => handleNavigation(`${dashboardPath}/change-password`)}
+                className="w-full text-teal-600 hover:bg-teal-100 px-4 py-2 text-left rounded-lg flex items-center space-x-2"
+              >
+               <Lock className="h-5 w-5 text-teal-600" />
+                <span>Change Password</span>
+              </button>
                 </>
+                
               ) : userRole === 'ADMIN' ? (
+                <>
                 <button
                   onClick={() => handleNavigation(`${dashboardPath}/profile`)}
                   className="w-full text-teal-600 hover:bg-teal-100 px-4 py-2 text-left rounded-lg flex items-center space-x-2"
@@ -172,6 +181,14 @@ export default function Navbar() {
                   <User className="h-5 w-5 text-teal-600" />
                   <span>Profile</span>
                 </button>
+                <button
+                onClick={() => handleNavigation(`${dashboardPath}/change-password`)}
+                className="w-full text-teal-600 hover:bg-teal-100 px-4 py-2 text-left rounded-lg flex items-center space-x-2"
+              >
+               <Lock className="h-5 w-5 text-teal-600" />
+               <span>Change Password</span>
+              </button>
+              </>
               ) : null}
               <button
                 onClick={handleLogout}
