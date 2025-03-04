@@ -164,7 +164,7 @@ export default function EmployeeProfile() {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ phoneNumber:newPhoneNumber})
+          body: JSON.stringify({ phoneNumber: newPhoneNumber})
         }
       );
 
@@ -192,9 +192,9 @@ export default function EmployeeProfile() {
           <h2 className="text-3xl font-bold text-gray-800">My Profile</h2>
         </div>
 
-        {/* 4 Equal Rectangles Layout */}
+     
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Rectangle 1: Image Card */}
+         
           <div className="bg-white rounded-xl shadow-lg p-6 flex flex-col items-center text-center">
             <div className="w-32 h-32 rounded-full bg-blue-100 flex items-center justify-center mb-6">
               {employee?.fullName ? (

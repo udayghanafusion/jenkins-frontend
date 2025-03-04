@@ -65,6 +65,26 @@ const NotificationService = {
       throw error;
     }
   },
+
+  sendLeaveApprovalNotification: async (leaveResponse) => {
+    try {
+      const response = await axios.post(`${API_BASE_URL}/leave/approval`, leaveResponse)
+      return response.data;
+    } catch (error) {
+      console.error("Error sending leave response:", error.response?.data || error.message);
+      throw error;
+    }
+  },
+
+  sendLeaveRejectionNotification: async (leaveResponse) => {
+    try {
+      const response = await axios.post(`${API_BASE_URL}/leave/rejection`, leaveResponse)
+      return response.data;
+    } catch (error) {
+      console.error("Error sending leave response:", error.response?.data || error.message);
+      throw error;
+    }
+  }
 };
 
 export default NotificationService;

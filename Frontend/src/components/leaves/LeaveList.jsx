@@ -191,7 +191,8 @@ export default function LeaveList() {
         status: status.toUpperCase(),
         remarks: status === "APPROVED" ? "Approved by HR" : "Rejected by HR",
       });
-
+      setIsDetailsModalOpen(false);
+      window.location.reload()
       setLeaves((prevLeaves) =>
         prevLeaves.map((leave) =>
           leave.id === leaveId ? { ...leave, status: updatedLeave.status } : leave
