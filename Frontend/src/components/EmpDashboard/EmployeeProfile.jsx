@@ -87,7 +87,7 @@ export default function EmployeeProfile() {
     if (address.length < 5 || address.length > 100) {
       return "Address must be between 5 and 100 characters.";
     }
-    if (!/^[a-zA-Z0-9\s,.-]+$/.test(address)) {
+    if (!/^[a-zA-Z0-9\s,.-/]+$/.test(address)) {
       return "Address can only contain letters, numbers, commas, periods, and spaces.";
     }
     return null;

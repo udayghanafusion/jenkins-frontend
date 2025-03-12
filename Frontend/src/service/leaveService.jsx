@@ -17,7 +17,11 @@ export const LeaveService = {
     async getLeaveBalance(year = new Date().getFullYear()) {
       const { user } = AuthService.getUserData();
       const employeeId = user.employeeId;
-      const response = await axios.get(`${leaveManagementLink}/api/employee/leave-balances/${employeeId}?year=${year}`);
+      const response = await axios.get(`${leaveManagementLink}/api/employee/leave-balances/${employeeId}?year=${year}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
       return response.data;
     },
 

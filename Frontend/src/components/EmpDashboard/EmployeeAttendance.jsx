@@ -24,7 +24,6 @@ const calculateWorkingHours = (checkIn, checkOut) => {
 
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
 };
@@ -36,7 +35,7 @@ const EmployeeAttendance = () => {
   const [workDescription, setWorkDescription] = useState("");
   const [timer, setTimer] = useState(0);
   const [showPopup, setShowPopup] = useState(false);
-  const [showWorkDescPopup,setShowWorkDescPopup] = useState(false);
+  const [showWorkDescPopup, setShowWorkDescPopup] = useState(false);
   const [allowCheckout, setAllowCheckout] = useState(false);
   const [checkInTimestamp, setCheckInTimestamp] = useState(null);
 
@@ -79,13 +78,10 @@ const EmployeeAttendance = () => {
   const fetchAttendance = async () => {
     try {
       const data = await AttendanceService.getEmployeeById(employeeId);
-      console.log("Fetched Attendance Data:", data);
       const records = Array.isArray(data) ? data : [data];
       setAttendanceRecords(records);
 
       const todayRecord = records.find((rec) => rec.date.split("T")[0] === today);
-      console.log("Today's Record:", todayRecord);
-
       if (todayRecord?.checkIn && !todayRecord?.checkOut) {
         setIsCheckedIn(true);
         const checkInTime = new Date(todayRecord.checkIn).getTime();
@@ -111,11 +107,19 @@ const EmployeeAttendance = () => {
     }
   };
 
-  const handleCheckOut = async () => {
+  const handleCheckOutClick = () => {
+    if (timer < 32400) {
+      setShowPopup(true);
+    } else {
+      setAllowCheckout(true);
+    }
+  };
+
+  const handleConfirmCheckout = async () => {
     if (!isCheckedIn || !allowCheckout) return;
-    
+
     if (!workDescription.trim()) {
-      setShowWorkDescPopup(true);;
+      setShowWorkDescPopup(true);
       return;
     }
 
@@ -132,57 +136,55 @@ const EmployeeAttendance = () => {
     }
   };
 
-  const handleHover = () => {
-    if (timer < 32400 && !allowCheckout) setShowPopup(true);
-  };
-
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Attendance</h2>
         <div className="relative">
           <button
-            onClick={isCheckedIn ? handleCheckOut : handleCheckIn}
-            onMouseEnter={isCheckedIn ? handleHover : null}
+            onClick={isCheckedIn ? handleCheckOutClick : handleCheckIn}
             className={`px-5 py-2 text-white font-semibold rounded-lg shadow-md ${
               isCheckedIn ? "bg-blue-600 hover:bg-blue-700" : "bg-green-600 hover:bg-green-700"
             }`}
           >
             {isCheckedIn
-              ? `Check Out (${Math.floor(timer / 3600)}h ${Math.floor((timer % 3600) / 60)}m ${timer % 60}s)`
-              : "Check In"}
+              ? `Clock Out (${Math.floor(timer / 3600)}h ${Math.floor((timer % 3600) / 60)}m ${timer % 60}s)`
+              : "Clock In"}
           </button>
-          
-          {showPopup && (
-            <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 z-50">
-              <div className="bg-white shadow-lg rounded-lg p-10 w-96 text-center">
-                <p className="text-lg text-gray-700 font-semibold">You are logging out early. Do you wish to continue?</p>
-                <div className="flex justify-center gap-6 mt-6">
-                  <button
-                    className="bg-red-500 text-white px-6 py-2 rounded-lg"
-                    onClick={() => {
-                      setAllowCheckout(true);
-                      setShowPopup(false);
-                    }}
-                  >
-                    Yes
-                  </button>
-                  <button
-                    className="bg-gray-300 px-6 py-2 rounded-lg"
-                    onClick={() => setShowPopup(false)}
-                  >
-                    No
-                  </button>
-                  </div>
-              </div>
+        </div>
+      </div>
+
+      {showPopup && (
+        <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 z-50">
+          <div className="bg-white shadow-lg rounded-lg p-10 w-96 text-center">
+            <p className="text-lg text-gray-700 font-semibold">
+              You are logging out early. Do you wish to continue?
+            </p>
+            <div className="flex justify-center gap-6 mt-6">
+              <button
+                className="bg-red-500 text-white px-6 py-2 rounded-lg"
+                onClick={() => {
+                  setAllowCheckout(true);
+                  setShowPopup(false);
+                  handleConfirmCheckout();
+                }}
+              >
+                Yes
+              </button>
+              <button className="bg-gray-300 px-6 py-2 rounded-lg" onClick={() => setShowPopup(false)}>
+                No
+              </button>
             </div>
-          )}
-         
-              {/* Popup for missing work description */}
+          </div>
+        </div>
+      )}
+
       {showWorkDescPopup && (
         <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 z-50">
           <div className="bg-white shadow-lg rounded-lg p-6 w-96 text-center">
-            <p className="text-lg text-gray-700 font-semibold">Work description is required before checking out.</p>
+            <p className="text-lg text-gray-700 font-semibold">
+              Work description is required before checking out.
+            </p>
             <button className="mt-4 bg-blue-500 text-white px-6 py-2 rounded-lg" onClick={() => setShowWorkDescPopup(false)}>
               OK
             </button>
@@ -190,11 +192,6 @@ const EmployeeAttendance = () => {
         </div>
       )}
 
-
-
-      </div>
-        </div>
-      
       {isCheckedIn && (
         <div className="mb-4">
           <textarea
@@ -229,7 +226,9 @@ const EmployeeAttendance = () => {
           ))}
         </tbody>
       </table>
+
     </div>
   );
 };
+
 export default EmployeeAttendance;

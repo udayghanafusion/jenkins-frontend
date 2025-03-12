@@ -191,7 +191,7 @@ if (!addressRegex.test(employeeData.address)) {
         if (error.response && error.response.data.errors) {
           // Handle backend validation errors
           setErrors(error.response.data.errors);
-        } else if (error.response && error.response.status === 500) {
+        } else if ((error.response && error.response.status === 500 )|| (error.response && error.response.status === 409 )){
           const errorMessage = error.response.data.error;
           if (errorMessage.includes("Email")) {
             setErrors((prevErrors) => ({

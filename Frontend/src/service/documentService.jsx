@@ -1,96 +1,80 @@
 const documentManagementLink = import.meta.env.VITE_DOCUMENT_MANAGEMENT;
 const BASE_URL = `${documentManagementLink}/api/v1/files`;
 
+
 // Helper function to handle API responses
 const handleResponse = async (response) => {
   if (!response.ok) {
-    const errorData = await response.json();
+    let errorData;
+    try {
+      errorData = await response.json();
+    } catch (error) {
+      errorData = { error: response.statusText || "Request failed" };
+    }
     throw new Error(errorData.error || "Request failed");
   }
-  return response.json();
+
+  try {
+    return await response.json();
+  } catch (error) {
+    throw new Error("Invalid JSON response from server");
+  }
 };
 
 // Helper function to handle file downloads
 const handleFileDownload = async (response, defaultFilename) => {
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.error || "Failed to download file");
+    const errorText = await response.text();
+    console.error("Download error:", errorText);
+    // throw new Error("Download failed: " + errorText);
   }
 
+  // ✅ Get the correct file type from response headers
+  const contentType = response.headers.get("Content-Type");
+  if (!contentType) {
+    throw new Error("Unknown file type. Cannot determine format.");
+  }
+
+  // ✅ Extract file extension dynamically
+  const extension = contentType.split("/")[1]; // e.g., "jpeg" from "image/jpeg"
+  const filename = `${defaultFilename}.${extension}`;
+
+  // ✅ Convert response to a Blob
   const blob = await response.blob();
   const url = window.URL.createObjectURL(blob);
+
+  // ✅ Create and trigger download
   const a = document.createElement("a");
   a.href = url;
-  a.download = defaultFilename;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
+
+  // ✅ Cleanup
   document.body.removeChild(a);
+  window.URL.revokeObjectURL(url);
 };
+
 
 // ------------------ Common Endpoints ------------------
-
-export const uploadFiles = async (employeeId, files) => {
-  const formData = new FormData();
-  files.forEach((file) => formData.append("files", file));
-
-  const response = await fetch(`${BASE_URL}/uploadFiles/${employeeId}`, {
-    method: "POST",
-    body: formData,
-  });
-
-  return handleResponse(response);
-};
-
-export const updateFiles = async (employeeId, files) => {
-  const formData = new FormData();
-  files.forEach((file) => formData.append("files", file));
-
-  const response = await fetch(`${BASE_URL}/updateFiles/${employeeId}`, {
-    method: "PUT",
-    body: formData,
-  });
-
-  return handleResponse(response);
-};
 
 export const getAllFiles = async () => {
   const response = await fetch(`${BASE_URL}/getAllFiles`);
   return handleResponse(response);
 };
 
-export const downloadFile = async (employeeId) => {
-  const response = await fetch(`${BASE_URL}/download/${employeeId}`);
-  await handleFileDownload(response, "downloaded_file");
-};
-
-export const deleteFile = async (employeeId) => {
-  const response = await fetch(`${BASE_URL}/deleteFile/${employeeId}`, {
-    method: "DELETE",
-  });
-
-  return handleResponse(response);
-};
-
 // ------------------ Aadhar Endpoints ------------------
 
 export const uploadAadhar = async (employeeId, file) => {
+  if (!file) {
+    throw new Error("No file selected for upload");
+  }
+
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${BASE_URL}/uploadAadhar/${employeeId}`, {
+  const response = await fetch(`${BASE_URL}/aadhar/upload/${employeeId}`, {
     method: "POST",
-    body: formData,
-  });
-
-  return handleResponse(response);
-};
-
-export const updateAadhar = async (employeeId, file) => {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await fetch(`${BASE_URL}/updateAadhar/${employeeId}`, {
-    method: "PUT",
     body: formData,
   });
 
@@ -98,12 +82,24 @@ export const updateAadhar = async (employeeId, file) => {
 };
 
 export const downloadAadhar = async (employeeId) => {
-  const response = await fetch(`${BASE_URL}/downloadAadhar/${employeeId}`);
-  await handleFileDownload(response, "aadhar_document");
+  const response = await fetch(`${BASE_URL}/aadhar/download/${employeeId}`);
+  return handleFileDownload(response, "aadhar_document.pdf");
+};
+
+export const updateAadhar = async (employeeId, file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${BASE_URL}/aadhar/update/${employeeId}`, {
+    method: "PUT",
+    body: formData,
+  });
+
+  return handleResponse(response);
 };
 
 export const deleteAadhar = async (employeeId) => {
-  const response = await fetch(`${BASE_URL}/deleteAadhar/${employeeId}`, {
+  const response = await fetch(`${BASE_URL}/aadhar/delete/${employeeId}`, {
     method: "DELETE",
   });
 
@@ -116,20 +112,8 @@ export const uploadPan = async (employeeId, file) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${BASE_URL}/uploadPan/${employeeId}`, {
+  const response = await fetch(`${BASE_URL}/pan/upload/${employeeId}`, {
     method: "POST",
-    body: formData,
-  });
-
-  return handleResponse(response);
-};
-
-export const updatePan = async (employeeId, file) => {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await fetch(`${BASE_URL}/updatePan/${employeeId}`, {
-    method: "PUT",
     body: formData,
   });
 
@@ -137,49 +121,24 @@ export const updatePan = async (employeeId, file) => {
 };
 
 export const downloadPan = async (employeeId) => {
-  const response = await fetch(`${BASE_URL}/downloadPan/${employeeId}`);
-  await handleFileDownload(response, "pan_document");
+  const response = await fetch(`${BASE_URL}/pan/download/${employeeId}`);
+  await handleFileDownload(response, "pan_document.pdf");
 };
 
-export const deletePan = async (employeeId) => {
-  const response = await fetch(`${BASE_URL}/deletePan/${employeeId}`, {
-    method: "DELETE",
-  });
-
-  return handleResponse(response);
-};
-
-// ------------------ Experience Endpoints ------------------
-
-export const uploadExperience = async (employeeId, file) => {
+export const updatePan = async (employeeId, file) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${BASE_URL}/uploadExperience/${employeeId}`, {
-    method: "POST",
-    body: formData,
-  });
-
-  return handleResponse(response);
-};
-
-export const updateExperience = async (employeeId, file) => {
-  const formData = new FormData();
-  formData.append("file", file);
-  const response = await fetch(`${BASE_URL}/updateExperience/${employeeId}`, {
+  const response = await fetch(`${BASE_URL}/pan/update/${employeeId}`, {
     method: "PUT",
     body: formData,
   });
+
   return handleResponse(response);
 };
 
-export const downloadExperience = async (employeeId) => {
-  const response = await fetch(`${BASE_URL}/downloadExperience/${employeeId}`);
-  await handleFileDownload(response, "experience_document");
-};
-
-export const deleteExperience = async (employeeId) => {
-  const response = await fetch(`${BASE_URL}/deleteExperience/${employeeId}`, {
+export const deletePan = async (employeeId) => {
+  const response = await fetch(`${BASE_URL}/pan/delete/${employeeId}`, {
     method: "DELETE",
   });
 
@@ -188,48 +147,176 @@ export const deleteExperience = async (employeeId) => {
 
 // ------------------ Educational Documents Endpoints ------------------
 
-export const uploadEducationalDocuments = async (employeeId, eduType, files) => {
+export const uploadSSC = async (employeeId, file) => {
   const formData = new FormData();
-  files.forEach((file) => formData.append("files", file));
+  formData.append("file", file);
 
-  const response = await fetch(
-    `${BASE_URL}/uploadEducationalDocuments/${employeeId}/${eduType}`,
-    {
-      method: "POST",
-      body: formData,
-    }
-  );
+  const response = await fetch(`${BASE_URL}/ssc/upload/${employeeId}`, {
+    method: "POST",
+    body: formData,
+  });
 
   return handleResponse(response);
 };
 
-export const updateEducationalDocuments = async (employeeId, eduType, files) => {
+export const downloadSSC = async (employeeId) => {
+  const response = await fetch(`${BASE_URL}/ssc/download/${employeeId}`);
+  await handleFileDownload(response, "ssc_document.pdf");
+};
+
+export const updateSSC = async (employeeId, file) => {
   const formData = new FormData();
-  formData.append("eduType", eduType);
-  files.forEach((file, index) => {
-    formData.append(`files[${index}]`, file);
-  });
-  const response = await fetch(`${BASE_URL}/updateEducation/${employeeId}`, {
+  formData.append("file", file);
+
+  const response = await fetch(`${BASE_URL}/ssc/update/${employeeId}`, {
     method: "PUT",
     body: formData,
   });
+
   return handleResponse(response);
 };
 
-export const downloadEducationalDocuments = async (employeeId, eduType) => {
-  const response = await fetch(
-    `${BASE_URL}/downloadEducationalDocuments/${employeeId}/${eduType}`
-  );
+export const deleteSSC = async (employeeId) => {
+  const response = await fetch(`${BASE_URL}/ssc/delete/${employeeId}`, {
+    method: "DELETE",
+  });
+
   return handleResponse(response);
 };
 
-export const deleteEducationalDocuments = async (employeeId, eduType) => {
-  const response = await fetch(
-    `${BASE_URL}/deleteEducationalDocuments/${employeeId}/${eduType}`,
-    {
-      method: "DELETE",
+export const uploadIntermediate = async (employeeId, file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${BASE_URL}/intermediate/upload/${employeeId}`, {
+    method: "POST",
+    body: formData,
+  });
+
+  return handleResponse(response);
+};
+
+export const downloadIntermediate = async (employeeId) => {
+  const response = await fetch(`${BASE_URL}/intermediate/download/${employeeId}`);
+  await handleFileDownload(response, "intermediate_document.pdf");
+};
+
+export const updateIntermediate = async (employeeId, file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${BASE_URL}/intermediate/update/${employeeId}`, {
+    method: "PUT",
+    body: formData,
+  });
+
+  return handleResponse(response);
+};
+
+export const deleteIntermediate = async (employeeId) => {
+  const response = await fetch(`${BASE_URL}/intermediate/delete/${employeeId}`, {
+    method: "DELETE",
+  });
+
+  return handleResponse(response);
+};
+
+export const uploadGraduation = async (employeeId, file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${BASE_URL}/graduation/upload/${employeeId}`, {
+    method: "POST",
+    body: formData,
+  });
+
+  return handleResponse(response);
+};
+
+export const downloadGraduation = async (employeeId) => {
+  const response = await fetch(`${BASE_URL}/graduation/download/${employeeId}`);
+  await handleFileDownload(response, "graduation_document.pdf");
+};
+
+export const updateGraduation = async (employeeId, file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${BASE_URL}/graduation/update/${employeeId}`, {
+    method: "PUT",
+    body: formData,
+  });
+
+  return handleResponse(response);
+};
+
+export const deleteGraduation = async (employeeId) => {
+  const response = await fetch(`${BASE_URL}/graduation/delete/${employeeId}`, {
+    method: "DELETE",
+  });
+
+  return handleResponse(response);
+};
+
+// ------------------ Experience Endpoints ------------------
+
+export const uploadExperience = async (employeeId, files) => {
+  if (!files || files.length === 0) {
+    throw new Error("No files selected for upload");
+  }
+
+  const formData = new FormData();
+
+  if (Array.isArray(files)) {
+    files.forEach((file) => {
+      if (file) {
+        formData.append("files", file);
+      }
+    });
+  } else {
+    formData.append("files", files); // Handle single file case
+  }
+
+  try {
+    const response = await fetch(`${BASE_URL}/experience/upload/${employeeId}`, {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Upload failed: ${errorText}`);
     }
-  );
+
+    return await response.json();
+  } catch (error) {
+    console.error("Error uploading experience documents:", error.message);
+    throw error;
+  }
+};
+
+
+export const downloadExperienceFile = async (employeeId, fileId) => {
+  const response = await fetch(`${BASE_URL}/experience/download/${employeeId}/${fileId}`);
+  await handleFileDownload(response, "experience_document.pdf");
+};
+
+export const updateExperienceFile = async (employeeId, fileId, file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${BASE_URL}/experience/update/${employeeId}/${fileId}`, {
+    method: "PUT",
+    body: formData,
+  });
+
+  return handleResponse(response);
+};
+
+export const deleteExperienceFile = async (employeeId, fileId) => {
+  const response = await fetch(`${BASE_URL}/experience/delete/${employeeId}/${fileId}`, {
+    method: "DELETE",
+  });
 
   return handleResponse(response);
 };

@@ -25,12 +25,13 @@ export const AttendanceService = {
     return response.json();
   },
 
-  getAttendanceSummary: async (employeeId, startDate, endDate) => {
+
+  getAttendanceSummaryByEmployee: async (employeeId, startDate, endDate) => {
     const response = await fetch(
-      `${attendanceServiceLink}/api/employee/attendance/summary/${employeeId}?startDate=${startDate}&endDate=${endDate}`
+      `${attendanceServiceLink}/api/employee/attendance/${employeeId}/range?startDate=${startDate}&endDate=${endDate}`
     );
     if (!response.ok) {
-      throw new Error("Failed to fetch attendance summary.");
+      throw new Error("Failed to fetch attendance summary for the employee.");
     }
     return response.json();
   },
@@ -48,22 +49,22 @@ export const AttendanceService = {
 
   // HR Attendance Endpoints
 
+  getAttendanceSummary: async (employeeId, startDate, endDate) => {
+    const response = await fetch(
+      `${attendanceServiceLink}/api/hr/attendance/summary/${employeeId}?startDate=${startDate}&endDate=${endDate}`
+    );
+    if (!response.ok) {
+      throw new Error("Failed to fetch attendance summary.");
+    }
+    return response.json();
+  },
+
   getAllAttendanceSummary: async (startDate, endDate) => {
     const response = await fetch(
       `${attendanceServiceLink}/api/hr/attendance/range?startDate=${startDate}&endDate=${endDate}`
     );
     if (!response.ok) {
       throw new Error("Failed to fetch all attendance summaries.");
-    }
-    return response.json();
-  },
-
-  getAttendanceSummaryByEmployee: async (employeeId, startDate, endDate) => {
-    const response = await fetch(
-      `${attendanceServiceLink}/api/hr/attendance/${employeeId}/range?startDate=${startDate}&endDate=${endDate}`
-    );
-    if (!response.ok) {
-      throw new Error("Failed to fetch attendance summary for the employee.");
     }
     return response.json();
   },

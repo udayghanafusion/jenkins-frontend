@@ -14,69 +14,91 @@ export default function EmployeeLeaves() {
     endDate: "",
     reason: "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
 
-  // Redirect unauthenticated users to login
   useEffect(() => {
     if (!isAuthenticated) {
       console.error("User is not authenticated. Redirecting to login...");
-      window.location.href = "/login"; // Redirect to login page
+      window.location.href = "/login";
     }
   }, [isAuthenticated]);
 
-  // Fetch leaves and leave balance
   useEffect(() => {
-    fetchLeavesAndBalance();
-  }, [user]);
+    if (user?.employeeId) {
+      fetchLeavesAndBalance();
+    }
+  }, [user?.employeeId]);
+
+  const [loading, setLoading] = useState(true);
 
   const fetchLeavesAndBalance = async () => {
-    if (user) {
+    if (user?.employeeId) {
       try {
         const userLeaves = await LeaveService.employee.getLeaves();
-        const currentLeaveBalance = await LeaveService.employee.getLeaveBalance();
+        const currentLeaveBalance =
+          await LeaveService.employee.getLeaveBalance();
+        console.log("Leave Balance API Response:", currentLeaveBalance);
 
-        // Process leave balance data
         const balance = currentLeaveBalance.reduce((acc, balance) => {
-          acc[balance.leaveType.toLowerCase() + "Leave"] = balance.remainingLeaves;
+          acc[balance.leaveType.toLowerCase() + "Leave"] =
+            balance.remainingLeaves;
           return acc;
         }, {});
 
         setLeaves(userLeaves);
         setLeaveBalance(balance);
       } catch (error) {
-        console.error("Error fetching leaves or leave balance:", error.response?.data || error.message);
+        console.error(
+          "Error fetching leaves or leave balance:",
+          error.response?.data || error.message
+        );
+      } finally {
+        setLoading(false);
       }
     }
   };
 
-  // Handle leave request submission
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setSuccessMessage("");
 
     const today = new Date().toISOString().split("T")[0];
     if (formData.startDate <= today || formData.endDate <= today) {
       console.error("Start and end dates must be in the future.");
+      setIsSubmitting(false);
       return;
     }
 
     try {
       const newLeave = {
-        employeeId: user.employeeId, // Use employeeId from user data
+        employeeId: user.employeeId,
         leaveType: formData.type,
         startDate: formData.startDate,
         endDate: formData.endDate,
         reason: formData.reason,
       };
       await LeaveService.employee.applyLeave(newLeave);
-      console.log("leave req:", newLeave)
+      console.log("leave req:", newLeave);
 
-      // Fetch updated leaves after submission
       const updatedLeaves = await LeaveService.employee.getLeaves();
       setLeaves(updatedLeaves);
 
       setFormData({ type: "", startDate: "", endDate: "", reason: "" });
       setShowForm(false);
+      setSuccessMessage("Leave Applied Successfully");
+      setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
-      console.error("Error submitting leave request:", error.response?.data || error.message);
+      console.error(
+        "Error submitting leave request:",
+        error.response?.data || error.message
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -92,19 +114,35 @@ export default function EmployeeLeaves() {
         </button>
       </div>
 
+      {successMessage && (
+  <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-lg shadow-md">
+    {successMessage}
+  </div>
+)}
+
       {/* Leave Balance Section */}
       <div className="mb-6 bg-white p-6 rounded-lg shadow-xl">
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">Leave Balance</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-blue-100 p-4 rounded-lg">
-            <p className="text-sm text-blue-800">Sick Leave</p>
-            <p className="text-2xl font-bold text-blue-600">{leaveBalance.sickLeave || 0} days</p>
+        <h3 className="text-lg font-semibold text-gray-800 mb-4">
+          Leave Balance
+        </h3>
+        {loading ? (
+          <p className="text-gray-600">Loading leave balance...</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-blue-100 p-4 rounded-lg">
+              <p className="text-sm text-blue-800">Sick Leave</p>
+              <p className="text-2xl font-bold text-blue-600">
+                {leaveBalance.sickLeave || 0} days
+              </p>
+            </div>
+            <div className="bg-green-100 p-4 rounded-lg">
+              <p className="text-sm text-green-800">Casual Leave</p>
+              <p className="text-2xl font-bold text-green-600">
+                {leaveBalance.casualLeave || 0} days
+              </p>
+            </div>
           </div>
-          <div className="bg-green-100 p-4 rounded-lg">
-            <p className="text-sm text-green-800">Casual Leave</p>
-            <p className="text-2xl font-bold text-green-600">{leaveBalance.casualLeave || 0} days</p>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Leave Request Form */}
@@ -112,12 +150,16 @@ export default function EmployeeLeaves() {
         <div className="mb-6 bg-white p-6 rounded-lg shadow-xl">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Leave Type</label>
+              <label className="block text-sm font-medium text-gray-700">
+                Leave Type
+              </label>
               <select
                 required
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500"
                 value={formData.type}
-                onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, type: e.target.value })
+                }
               >
                 <option value="">Select Type</option>
                 <option value="SICK">SICK</option>
@@ -127,34 +169,46 @@ export default function EmployeeLeaves() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Start Date</label>
+                <label className="block text-sm font-medium text-gray-700">
+                  Start Date
+                </label>
                 <input
                   type="date"
                   required
                   className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500"
                   value={formData.startDate}
-                  onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, startDate: e.target.value })
+                  }
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">End Date</label>
+                <label className="block text-sm font-medium text-gray-700">
+                  End Date
+                </label>
                 <input
                   type="date"
                   required
                   className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500"
                   value={formData.endDate}
-                  onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, endDate: e.target.value })
+                  }
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Reason</label>
+              <label className="block text-sm font-medium text-gray-700">
+                Reason
+              </label>
               <textarea
                 required
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500"
                 rows={3}
                 value={formData.reason}
-                onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, reason: e.target.value })
+                }
               />
             </div>
             <div className="flex justify-end space-x-3">
@@ -167,9 +221,14 @@ export default function EmployeeLeaves() {
               </button>
               <button
                 type="submit"
-                className="px-6 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg shadow-lg hover:shadow-xl transition duration-300"
+                disabled={isSubmitting}
+                className={`px-6 py-2 rounded-lg shadow-lg transition duration-300 ${
+                  isSubmitting
+                    ? "bg-gray-400 cursor-not-allowed"
+                    : "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:shadow-xl"
+                }`}
               >
-                Submit Request
+                {isSubmitting ? "Submitting..." : "Submit Request"}
               </button>
             </div>
           </form>
@@ -185,12 +244,18 @@ export default function EmployeeLeaves() {
                 <div>
                   <div className="flex items-center space-x-2">
                     <Calendar className="h-5 w-5 text-gray-500" />
-                    <span className="font-medium text-lg text-gray-800">{leave.type}</span>
+                    <span className="font-medium text-lg text-gray-800">
+                      {leave.type}
+                    </span>
                   </div>
                   <p className="text-sm mt-1">
-                    <span className="font-semibold text-blue-600">{leave.startDate}</span>
+                    <span className="font-semibold text-blue-600">
+                      {leave.startDate}
+                    </span>
                     {" to "}
-                    <span className="font-semibold text-blue-600">{leave.endDate}</span>
+                    <span className="font-semibold text-blue-600">
+                      {leave.endDate}
+                    </span>
                   </p>
                   <p className="mt-2 text-gray-600">{leave.reason}</p>
                 </div>

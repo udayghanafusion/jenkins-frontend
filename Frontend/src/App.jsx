@@ -17,7 +17,7 @@ import ChangePassword from "./components/EmpDashboard/ChangePassword";
 import AssetTracking from "./components/Dashboard/AssetTracking";
 import DocumentManagement from "./components/EmpDashboard/EmployeeDocument";
 import Documents from "./components/leaves/Documents.";
-import MyDocuments from "./components/leaves/MyDocuments";
+
 
 
 function App() {
@@ -51,7 +51,7 @@ function App() {
           <Route path="/hr/dashboard/profile" element={<EmployeeProfile />}></Route>
           <Route path="/hr/dashboard/my-leaves" element={<EmployeeLeaves />}></Route>
           <Route path="/hr/dashboard/my-attendance" element={<EmployeeAttendance />}></Route>
-          <Route path="/hr/dashboard/my-documents" element={<MyDocuments />}></Route>
+          <Route path="/hr/dashboard/my-documents" element={<DocumentManagement />}></Route>
           <Route path="/hr/dashboard/change-password" element={<ChangePassword />}></Route>
         </Route>
         <Route path="/temporary/admin/dashboard" element={<TemporarayAdminDashboard/>}>
@@ -66,7 +66,7 @@ function App() {
           <Route path="/temporary/admin/dashboard/profile" element={<EmployeeProfile />}></Route>
           <Route path="/temporary/admin/dashboard/my-leaves" element={<EmployeeLeaves />}></Route>
           <Route path="/temporary/admin/dashboard/my-attendance" element={<EmployeeAttendance />}></Route>
-          <Route path="/temporary/admin/dashboard/my-documents" element={<MyDocuments />}></Route>
+          <Route path="/temporary/admin/dashboard/my-documents" element={<DocumentManagement />}></Route>
           <Route path="/temporary/admin/dashboard/change-password" element={<ChangePassword />}></Route>
         </Route>
         <Route path="/employee/dashboard" element={<EmployeeDashboard />}>

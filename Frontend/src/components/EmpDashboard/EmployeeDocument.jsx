@@ -1,383 +1,590 @@
 import React, { useState, useEffect } from "react";
-import {
-  uploadFiles,
-  updateFiles,
-  getAllFiles,
-  downloadFile,
-  deleteFile,
-  uploadAadhar,
-  updateAadhar,
-  downloadAadhar,
-  deleteAadhar,
-  uploadPan,
-  updatePan,
-  downloadPan,
-  deletePan,
-  uploadExperience,
-  updateExperience,
-  downloadExperience,
-  deleteExperience,
-  uploadEducationalDocuments,
-  updateEducationalDocuments,
-  downloadEducationalDocuments,
-  deleteEducationalDocuments,
+import {  
+  getAllFiles,  
+  uploadAadhar,  
+  updateAadhar,  
+  deleteAadhar,  
+  uploadPan,  
+  updatePan,  
+  deletePan,  
+  uploadSSC,  
+  updateSSC,  
+  deleteSSC,  
+  uploadIntermediate,  
+  updateIntermediate,  
+  deleteIntermediate,  
+  uploadGraduation,  
+  updateGraduation,  
+  deleteGraduation,  
+  uploadExperience,  
+  updateExperienceFile,  
+  deleteExperienceFile
 } from "../../service/documentService";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 
 const DocumentManagement = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [error, setError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState(null);
   const [documents, setDocuments] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
   const [aadharFile, setAadharFile] = useState(null);
   const [panFile, setPanFile] = useState(null);
-  const [educationFiles, setEducationFiles] = useState([]);
-  const [eduType, setEduType] = useState("");
+  const [sscFile, setSscFile] = useState(null);
+  const [intermediateFile, setIntermediateFile] = useState(null);
+  const [graduationFile, setGraduationFile] = useState(null);
   const [experienceFiles, setExperienceFiles] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [selectedDocType, setSelectedDocType] = useState("");
+  const [selectedFileName, setSelectedFileName] = useState("");
+  const [selectedFileId, setSelectedFileId] = useState(null);
+  
+  // Get experience documents
+  const [experienceDocuments, setExperienceDocuments] = useState([]);
+
   const user = JSON.parse(sessionStorage.getItem("user"));
   const employeeId = user?.employeeId;
 
+  useEffect(() => {
+    if (successMessage || error) {
+      const timer = setTimeout(() => {
+        setSuccessMessage(null);
+        setError(null);
+      }, 3000); 
 
-  // Fetch all documents on component mount
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage, error]);
+
   useEffect(() => {
     const fetchDocuments = async () => {
       try {
         const files = await getAllFiles();
-        const filteredFiles = files.filter(file => file.employeeId === employeeId);
+        const filteredFiles = files.filter((file) => file.employeeId === employeeId);
         setDocuments([...filteredFiles]);
+        
+        // Filter out experience documents
+        const expDocs = filteredFiles.filter(
+          (file) => file.documentType.toLowerCase() === "experience"
+        );
+        setExperienceDocuments(expDocs);
+        
         console.log("Updated Documents State:", filteredFiles);
+        console.log("Experience Documents:", expDocs);
       } catch (error) {
         console.error("Failed to fetch documents:", error);
       }
     };
     fetchDocuments();
-  }, []);
+  }, [employeeId]);
+
+  const getFileName = (type) => {
+    const doc = documents.find((doc) => doc.documentType.toLowerCase() === type.toLowerCase());
+    return doc ? doc.fileName : "No file uploaded";
+  };
+
+  // Check if document exists
+  const documentExists = (type) => {
+    return documents.some((doc) => doc.documentType.toLowerCase() === type.toLowerCase());
+  };
+
+  const handleFileChange = (e, type, fileId = null) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      if (type === "aadhar") {
+        setAadharFile(files[0]); 
+      } else if (type === "pan") {
+        setPanFile(files[0]); 
+      } else if (type === "ssc") {
+        setSscFile(files[0]);
+      } else if (type === "intermediate") {
+        setIntermediateFile(files[0]); 
+      } else if (type === "graduation") {
+        setGraduationFile(files[0]); 
+      } else if (type === "experience") {
+        // Just set the single file for updates
+        setExperienceFiles([files[0]]);
+      } 
+      setSelectedFile(files[0]);
+      setSelectedFileName(files[0].name);
+      setSelectedDocType(type);
+      if (fileId) {
+        setSelectedFileId(fileId);
+      }
+    }
+  };
 
   // Handle file upload
-  const handleUpload = async () => {
+  const handleUpload = async (type) => {
     try {
-      if (aadharFile) {
-        await uploadAadhar(employeeId, aadharFile);
+      let response;
+      if (type === "aadhar" && aadharFile) {
+        response = await uploadAadhar(employeeId, aadharFile);
+        setSuccessMessage("Aadhar uploaded successfully!");
+      } else if (type === "pan" && panFile) {
+        response = await uploadPan(employeeId, panFile);
+        setSuccessMessage("PAN uploaded successfully!");
+      } else if (type === "ssc" && sscFile) {
+        response = await uploadSSC(employeeId, sscFile);
+        setSuccessMessage("SSC document uploaded successfully!");
+      } else if (type === "intermediate" && intermediateFile) {
+        response = await uploadIntermediate(employeeId, intermediateFile);
+        setSuccessMessage("Intermediate document uploaded successfully!");
+      } else if (type === "graduation" && graduationFile) {
+        response = await uploadGraduation(employeeId, graduationFile);
+        setSuccessMessage("Graduation document uploaded successfully!");
+      } else if (type === "experience" && experienceFiles.length > 0) {
+        // Upload a single experience file
+        response = await uploadExperience(employeeId, experienceFiles[0]);
+        setSuccessMessage("Experience document uploaded successfully!");
+      } else {
+        throw new Error(`No file selected for ${type}.`);
       }
-      if (panFile) {
-        await uploadPan(employeeId, panFile); 
-      }
-      if (educationFiles.length > 0) {
-        await uploadEducationalDocuments(employeeId, {eduType}, educationFiles);
-      }
-      if (experienceFiles.length > 0) {
-        await uploadExperience(employeeId, experienceFiles[0]);
-      }
-      const updatedDocuments = await getAllFiles();
-      setDocuments(updatedDocuments);
-      setAadharFile(null);
-      setPanFile(null);
-      setEduType("");
-      setEducationFiles([]);
-      setExperienceFiles([]);
+  
+      console.log("Upload response:", response);
+      // Refresh the documents
+      await refreshDocuments();
+  
+      // Reset file states after upload
+      resetFileStates();
     } catch (error) {
+      setError(error.message);
       console.error("Failed to upload files:", error);
     }
   };
 
   // Handle file update
-  const handleUpdate = async (employeeId, type) => {
+  const handleUpdate = async (type) => {
     try {
-      const lowerType = type.toLowerCase(); // Convert to lowercase
-      if (lowerType === "aadhar" && selectedFile) {
+      if (type === "aadhar" && selectedFile) {
         await updateAadhar(employeeId, selectedFile);
-      } else if (lowerType === "pan" && selectedFile) {
+        setSuccessMessage("Aadhar updated successfully!");
+      } else if (type === "pan" && selectedFile) {
         await updatePan(employeeId, selectedFile);
-      } else if (lowerType === "education" && selectedFile) {
-        await updateEducationalDocuments(employeeId, eduType, [selectedFile]);
-      } else if (lowerType === "experience" && selectedFile) {
-        await updateExperience(employeeId, selectedFile);
+        setSuccessMessage("PAN updated successfully!");
+      } else if (type === "ssc" && selectedFile) {
+        await updateSSC(employeeId, selectedFile);
+        setSuccessMessage("SSC document updated successfully!");
+      } else if (type === "intermediate" && selectedFile) {
+        await updateIntermediate(employeeId, selectedFile);
+        setSuccessMessage("Intermediate document updated successfully!");
+      } else if (type === "graduation" && selectedFile) {
+        await updateGraduation(employeeId, selectedFile);
+        setSuccessMessage("Graduation document updated successfully!");
+      } else if (type === "experience" && selectedFile && selectedFileId) {
+        await updateExperienceFile(employeeId, selectedFileId, selectedFile);
+        setSuccessMessage("Experience document updated successfully!");
       } else {
         console.error("No file selected for update or invalid document type.");
         return;
       }
-      const updatedDocuments = await getAllFiles();
-      setDocuments(updatedDocuments);
-      setSelectedFile(null);
-      setSelectedDocType("");
+      
+      // Refresh documents
+      await refreshDocuments();
+      
+      // Reset states
+      resetFileStates();
     } catch (error) {
+      setError(error.message);
       console.error("Failed to update file:", error);
     }
   };
-  
-
-  // Handle file download
-  const handleDownload = async (employeeId, type) => {
-    try {
-      const lowerType = type.toLowerCase();
-      let fileUrl = "";
-      
-      if (lowerType === "aadhar") {
-        fileUrl = await downloadAadhar(employeeId);
-      } else if (lowerType === "pan") {
-        fileUrl = await downloadPan(employeeId);
-      } else if (lowerType === "education") {
-        fileUrl = await downloadEducationalDocuments(employeeId, { eduType });
-      } else if (lowerType === "experience") {
-        fileUrl = await downloadExperience(employeeId);
-      }
-  
-      if (fileUrl) {
-        window.open(fileUrl, "_blank"); // ✅ Open file in new tab
-      }
-    } catch (error) {
-      console.error("Failed to download file:", error);
-    }
-  };
-  
 
   // Handle file deletion
-  const handleDelete = async (employeeId, type) => {
+  const handleDelete = async (type, fileId = null) => {
     try {
-      const lowerType = type.toLowerCase();
-  
-      if (lowerType === "aadhar") {
+      if (type === "aadhar") {
         await deleteAadhar(employeeId);
-      } else if (lowerType === "pan") {
+        setSuccessMessage("Aadhar deleted successfully!");
+      } else if (type === "pan") {
         await deletePan(employeeId);
-      } else if (lowerType === "education") {
-        await deleteEducationalDocuments(employeeId, { eduType });
-      } else if (lowerType === "experience") {
-        await deleteExperience(employeeId);
+        setSuccessMessage("PAN deleted successfully!");
+      } else if (type === "ssc") {
+        await deleteSSC(employeeId);
+        setSuccessMessage("SSC document deleted successfully!");
+      } else if (type === "intermediate") {
+        await deleteIntermediate(employeeId);
+        setSuccessMessage("Intermediate document deleted successfully!");
+      } else if (type === "graduation") {
+        await deleteGraduation(employeeId);
+        setSuccessMessage("Graduation document deleted successfully!");
+      } else if (type === "experience" && fileId) {
+        await deleteExperienceFile(employeeId, fileId);
+        setSuccessMessage("Experience document deleted successfully!");
+      } else {
+        throw new Error("Invalid document type or missing file ID for experience document");
       }
-  
-      // ✅ Remove deleted document from state without refetching all
-      setDocuments((prevDocs) =>
-        prevDocs.filter((doc) => !(doc.employeeId === employeeId && doc.documentType.toLowerCase() === lowerType))
-      );
+      
+      // Refresh documents
+      await refreshDocuments();
     } catch (error) {
+      setError(error.message);
       console.error("Failed to delete file:", error);
     }
   };
-  
 
-  // Filter documents based on search query
-  const filteredDocuments = documents.filter((doc) =>
-    doc.name?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Refresh documents helper function
+  const refreshDocuments = async () => {
+    try {
+      const updatedDocs = await getAllFiles();
+      const filtered = updatedDocs.filter((file) => file.employeeId === employeeId);
+      setDocuments(filtered);
+      
+      // Update experience documents
+      const expDocs = filtered.filter(
+        (file) => file.documentType.toLowerCase() === "experience"
+      );
+      setExperienceDocuments(expDocs);
+    } catch (error) {
+      console.error("Failed to refresh documents:", error);
+      setError("Failed to refresh documents");
+    }
+  };
+
+  // Reset file states helper
+  const resetFileStates = () => {
+    setAadharFile(null);
+    setPanFile(null);
+    setSscFile(null);
+    setIntermediateFile(null);
+    setGraduationFile(null);
+    setExperienceFiles([]);
+    setSelectedFile(null);
+    setSelectedDocType("");
+    setSelectedFileName("");
+    setSelectedFileId(null);
+  };
+
+  // Function to add a new experience row
+  const addExperienceRow = () => {
+    setSelectedDocType("experience");
+    setSelectedFile(null);
+    setSelectedFileName("");
+    setSelectedFileId(null);
+  };
+
+  // Render appropriate action buttons based on document existence
+  const renderActionButtons = (type, fileId = null) => {
+    const exists = documentExists(type);
+    
+    if (type === "experience" && fileId) {
+      // For existing experience documents
+      return (
+        <>
+          <button
+            onClick={() => handleUpdate("experience")}
+            className="bg-yellow-500 text-white px-3 py-1 rounded-lg hover:bg-yellow-600 transition duration-200"
+            disabled={!selectedFileName || selectedFileId !== fileId}
+          >
+            Update
+          </button>
+          <button
+            onClick={() => handleDelete("experience", fileId)}
+            className="bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 transition duration-200 ml-2"
+          >
+            Delete
+          </button>
+        </>
+      );
+    } else if (type === "experience" && !fileId) {
+      // For new experience document
+      return (
+        <button
+          onClick={() => handleUpload("experience")}
+          className="bg-blue-500 text-white px-3 py-1 rounded-lg hover:bg-blue-600 transition duration-200"
+          disabled={!selectedFileName || selectedDocType !== "experience" || selectedFileId}
+        >
+          Upload
+        </button>
+      );
+    } else {
+      // For other document types
+      return exists ? (
+        <>
+          <button
+            onClick={() => handleUpdate(type)}
+            className="bg-yellow-500 text-white px-3 py-1 rounded-lg hover:bg-yellow-600 transition duration-200"
+          >
+            Update
+          </button>
+          <button
+            onClick={() => handleDelete(type)}
+            className="bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 transition duration-200 ml-2"
+          >
+            Delete
+          </button>
+        </>
+      ) : (
+        <button
+          onClick={() => handleUpload(type)}
+          className="bg-blue-500 text-white px-3 py-1 rounded-lg hover:bg-blue-600 transition duration-200"
+        >
+          Upload
+        </button>
+      );
+    }
+  };
 
   return (
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-4">Document Management</h1>
-
-      {/* Search and Upload Button */}
-      <div className="flex justify-between mb-4">
-        <input
-          type="text"
-          placeholder="Search by name..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="p-2 border rounded w-64"
-        />
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-blue-500 text-white px-4 py-2 rounded"
-        >
-          Upload Documents
-        </button>
-      </div>
+      {error && (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+          {error}
+        </div>
+      )}
+      {successMessage && (
+        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+          {successMessage}
+        </div>
+      )}
 
       {/* Document Table */}
       <table className="w-full border-collapse border">
         <thead>
           <tr className="bg-gray-200">
-            <th className="p-2 border">Employee ID</th>
-            <th className="p-2 border">Name</th>
+            <th className="p-2 border">Document Type</th>
             <th className="p-2 border">File</th>
+            <th className="p-2 border">File Name</th>
             <th className="p-2 border">Actions</th>
           </tr>
         </thead>
         <tbody>
-          {documents.map((doc) => (
-            <tr key={doc.id} className="hover:bg-gray-100">
-              <td className="p-2 border text-center">{doc.employeeId}</td>
-              <td className="p-2 border text-center">{doc.documentType}</td>
+          {/* Aadhar Row */}
+          <tr className="bg-white">
+            <td className="p-2 border text-center">Aadhar</td>
+            <td className="p-2 border text-center">
+              <div className="flex items-center justify-center">
+                <input
+                  type="file"
+                  id="aadhar-file"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e, "aadhar")}
+                />
+                <label
+                  htmlFor="aadhar-file"
+                  className="cursor-pointer bg-gray-200 text-gray-700 px-3 py-1 rounded-lg hover:bg-gray-300"
+                >
+                  Choose File
+                </label>
+                {selectedFileName && selectedDocType === "aadhar" && (
+                  <span className="ml-2">{selectedFileName}</span>
+                )}
+                <button
+                  onClick={() => document.getElementById("aadhar-file").click()}
+                  className="ml-2 text-blue-500 hover:text-blue-600"
+                >
+                  <Pencil size={16} />
+                </button>
+              </div>
+            </td>
+            <td className="p-2 border text-center">{getFileName("aadhar")}</td>
+            <td className="p-2 border text-center">
+              {renderActionButtons("aadhar")}
+            </td>
+          </tr>
+
+          {/* PAN Row */}
+          <tr className="bg-white">
+            <td className="p-2 border text-center">PAN</td>
+            <td className="p-2 border text-center">
+              <div className="flex items-center justify-center">
+                <input
+                  type="file"
+                  id="pan-file"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e, "pan")}
+                />
+                <label
+                  htmlFor="pan-file"
+                  className="cursor-pointer bg-gray-200 text-gray-700 px-3 py-1 rounded-lg hover:bg-gray-300"
+                >
+                  Choose File
+                </label>
+                {selectedFileName && selectedDocType === "pan" && (
+                  <span className="ml-2">{selectedFileName}</span>
+                )}
+                <button
+                  onClick={() => document.getElementById("pan-file").click()}
+                  className="ml-2 text-blue-500 hover:text-blue-600"
+                >
+                  <Pencil size={16} />
+                </button>
+              </div>
+            </td>
+            <td className="p-2 border text-center">{getFileName("pan")}</td>
+            <td className="p-2 border text-center">
+              {renderActionButtons("pan")}
+            </td>
+          </tr>
+
+          {/* SSC Row */}
+          <tr className="bg-white">
+            <td className="p-2 border text-center">SSC</td>
+            <td className="p-2 border text-center">
+              <div className="flex items-center justify-center">
+                <input
+                  type="file"
+                  id="ssc-file"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e, "ssc")}
+                />
+                <label
+                  htmlFor="ssc-file"
+                  className="cursor-pointer bg-gray-200 text-gray-700 px-3 py-1 rounded-lg hover:bg-gray-300"
+                >
+                  Choose File
+                </label>
+                {selectedFileName && selectedDocType === "ssc" && (
+                  <span className="ml-2">{selectedFileName}</span>
+                )}
+                <button
+                  onClick={() => document.getElementById("ssc-file").click()}
+                  className="ml-2 text-blue-500 hover:text-blue-600"
+                >
+                  <Pencil size={16} />
+                </button>
+              </div>
+            </td>
+            <td className="p-2 border text-center">{getFileName("ssc")}</td>
+            <td className="p-2 border text-center">
+              {renderActionButtons("ssc")}
+            </td>
+          </tr>
+
+          {/* Intermediate Row */}
+          <tr className="bg-white">
+            <td className="p-2 border text-center">Intermediate</td>
+            <td className="p-2 border text-center">
+              <div className="flex items-center justify-center">
+                <input
+                  type="file"
+                  id="intermediate-file"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e, "intermediate")}
+                />
+                <label
+                  htmlFor="intermediate-file"
+                  className="cursor-pointer bg-gray-200 text-gray-700 px-3 py-1 rounded-lg hover:bg-gray-300"
+                >
+                  Choose File
+                </label>
+                {selectedFileName && selectedDocType === "intermediate" && (
+                  <span className="ml-2">{selectedFileName}</span>
+                )}
+                <button
+                  onClick={() => document.getElementById("intermediate-file").click()}
+                  className="ml-2 text-blue-500 hover:text-blue-600"
+                >
+                  <Pencil size={16} />
+                </button>
+              </div>
+            </td>
+            <td className="p-2 border text-center">{getFileName("intermediate")}</td>
+            <td className="p-2 border text-center">
+              {renderActionButtons("intermediate")}
+            </td>
+          </tr>
+
+          {/* Graduation Row */}
+          <tr className="bg-white">
+            <td className="p-2 border text-center">Graduation</td>
+            <td className="p-2 border text-center">
+              <div className="flex items-center justify-center">
+                <input
+                  type="file"
+                  id="graduation-file"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e, "graduation")}
+                />
+                <label
+                  htmlFor="graduation-file"
+                  className="cursor-pointer bg-gray-200 text-gray-700 px-3 py-1 rounded-lg hover:bg-gray-300"
+                >
+                  Choose File
+                </label>
+                {selectedFileName && selectedDocType === "graduation" && (
+                  <span className="ml-2">{selectedFileName}</span>
+                )}
+                <button
+                  onClick={() => document.getElementById("graduation-file").click()}
+                  className="ml-2 text-blue-500 hover:text-blue-600"
+                >
+                  <Pencil size={16} />
+                </button>
+              </div>
+            </td>
+            <td className="p-2 border text-center">{getFileName("graduation")}</td>
+            <td className="p-2 border text-center">
+              {renderActionButtons("graduation")}
+            </td>
+          </tr>
+
+          {/* Experience Rows */}
+          {experienceDocuments.map((doc) => (
+            <tr key={doc.id} className="bg-white">
+              <td className="p-2 border text-center">Experience</td>
+              <td className="p-2 border text-center">
+                <div className="flex items-center justify-center">
+                  <input
+                    type="file"
+                    id={`experience-file-${doc.id}`}
+                    className="hidden"
+                    onChange={(e) => handleFileChange(e, "experience", doc.id)}
+                  />
+                  <label
+                    htmlFor={`experience-file-${doc.id}`}
+                    className="cursor-pointer bg-gray-200 text-gray-700 px-3 py-1 rounded-lg hover:bg-gray-300"
+                  >
+                    Choose File
+                  </label>
+                  {selectedFileName && selectedDocType === "experience" && selectedFileId === doc.id && (
+                    <span className="ml-2">{selectedFileName}</span>
+                  )}
+                  <button
+                    onClick={() => {
+                      document.getElementById(`experience-file-${doc.id}`).click();
+                    }}
+                    className="ml-2 text-blue-500 hover:text-blue-600"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                </div>
+              </td>
               <td className="p-2 border text-center">{doc.fileName}</td>
               <td className="p-2 border text-center">
-  <div className="flex flex-col space-y-2 items-center">
-    {/* File Input */}
-    <label className="cursor-pointer bg-gray-200 text-gray-700 px-3 py-1 rounded-lg hover:bg-gray-300">
-      <span>Choose File</span>
-      <input
-        type="file"
-        onChange={(e) => {
-          setSelectedFile(e.target.files[0]);
-          setSelectedDocType(doc.documentType);
-        }}
-        className="hidden"
-      />
-    </label>
-
-    {/* Action Buttons */}
-    <div className="flex space-x-2">
-      <button
-        onClick={() => handleUpdate(doc.employeeId, doc.documentType)}
-        className="bg-yellow-500 text-white px-3 py-1 rounded-lg hover:bg-yellow-600 transition duration-200"
-      >
-        Update
-      </button>
-      <button
-        onClick={() => handleDownload(doc.employeeId, doc.documentType)}
-        className="bg-blue-500 text-white px-3 py-1 rounded-lg hover:bg-blue-600 transition duration-200"
-      >
-        Download
-      </button>
-      <button
-        onClick={() => handleDelete(doc.employeeId, doc.documentType)}
-        className="bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 transition duration-200"
-      >
-        Delete
-      </button>
-    </div>
-  </div>
-</td>
-              {/* <td className="p-2 border text-center">
-              <input
-                  type="file"
-                  onChange={(e) => {
-                    setSelectedFile(e.target.files[0]);
-                    setSelectedDocType(doc.documentType);
-                  }}
-                  className="mb-2"
-                />
-                <button
-                  onClick={() => handleUpdate(doc.employeeId, doc.documentType)}
-                  className="bg-yellow-500 text-white px-2 py-1 rounded mr-2"
-                >
-                  Update
-                </button>
-                <button
-                  onClick={() => handleDownload(doc.employeeId, doc.documentType)}
-                  className="bg-blue-500 text-white px-2 py-1 rounded mr-2"
-                >
-                  Download
-                </button>
-                <button
-                  onClick={() => handleDelete(doc.employeeId, doc.documentType)}
-                  className="bg-red-500 text-white px-2 py-1 rounded"
-                >
-                  Delete
-                </button>
-              </td> */}
+                {renderActionButtons("experience", doc.id)}
+              </td>
             </tr>
           ))}
+
+          {/* Add New Experience Row */}
+          <tr className="bg-white">
+            <td className="p-2 border text-center">New Experience</td>
+            <td className="p-2 border text-center">
+              <div className="flex items-center justify-center">
+                <input
+                  type="file"
+                  id="new-experience-file"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e, "experience")}
+                />
+                <label
+                  htmlFor="new-experience-file"
+                  className="cursor-pointer bg-gray-200 text-gray-700 px-3 py-1 rounded-lg hover:bg-gray-300"
+                >
+                  Choose File
+                </label>
+                {selectedFileName && selectedDocType === "experience" && !selectedFileId && (
+                  <span className="ml-2">{selectedFileName}</span>
+                )}
+              </div>
+            </td>
+            <td className="p-2 border text-center">No file uploaded</td>
+            <td className="p-2 border text-center">
+              {renderActionButtons("experience")}
+            </td>
+          </tr>
         </tbody>
       </table>
-
-      {/* Upload Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
-          <div className="bg-white p-6 rounded-lg w-1/3">
-            <h2 className="text-xl font-bold mb-4">Upload Documents</h2>
-
-            {/* Aadhar Upload */}
-            <div className="mb-4">
-              
-              <label className="block mb-2">Aadhar</label>
-              <div className="flex space-x-5 mb-4">
-              <input
-                type="file"
-                onChange={(e) => setAadharFile(e.target.files[0])}
-                className="w-full p-2 border rounded"
-              />
-              
-              <button
-                onClick={handleUpload}
-                className="bg-blue-500 text-white px-4 py-2 rounded"
-              >
-                Upload
-              </button>
-              </div>
-            </div>
-
-            {/* Pan Upload */}
-            <div className="mb-4">
-            
-              <label className="block mb-2">Pan Card</label>
-              <div className="flex space-x-5 mb-4">
-              <input
-                type="file"
-                onChange={(e) => setPanFile(e.target.files[0])}
-                className="w-full p-2 border rounded"
-              />
-              
-              <button
-                onClick={handleUpload}
-                className="bg-blue-500 text-white px-4 py-2 rounded"
-              >
-                Upload
-              </button>
-              </div>
-            </div>
-
-            {/* Education Upload */}
-            <div className="mb-4">
-              
-              <label className="block mb-2">Educational Documents</label>
-              
-              <input
-              type="text"
-              value={eduType}
-              onChange={(e) => setEduType(e.target.value)}
-              placeholder="Enter Education Type"
-              className="w-full p-2 border rounded"
-            />
-            <div className="flex space-x-5 mb-4">
-              <input
-                type="file"
-                multiple
-                onChange={(e) => setEducationFiles([...e.target.files])}
-                className="w-full p-2 border rounded"
-              />
-              
-              <button
-                onClick={handleUpload}
-                className="bg-blue-500 text-white px-4 py-2 rounded"
-              >
-                Upload
-              </button>
-              </div>
-            </div>
-
-            {/* Experience Upload */}
-            <div className="mb-4">
-             
-              <label className="block mb-2">Experience Documents</label>
-              <div className="flex space-x-5 mb-4">
-              <input
-                type="file"
-                multiple
-                onChange={(e) => setExperienceFiles([...e.target.files])}
-                className="w-full p-2 border rounded"
-              />
-              
-              <button
-                onClick={handleUpload}
-                className="bg-blue-500 text-white px-4 py-2 rounded"
-              >
-                Upload
-              </button>
-              </div>
-            </div>
-
-            {/* Buttons */}
-            <div className="justify-end">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="bg-gray-500 text-white px-4 py-2 rounded mr-2"
-              >
-                Close
-              </button>
-              
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

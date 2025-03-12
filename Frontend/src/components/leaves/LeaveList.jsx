@@ -95,22 +95,28 @@ function LeaveDetailsModal({ isOpen, leave, onClose, onUpdateStatus }) {
               </span>
             </p>
           </div>
-          {leave.status === "PENDING" && (
-            <div className="flex justify-center space-x-4">
-              <button
-                onClick={() => onUpdateStatus(leave.id, "APPROVED")}
-                className="p-2 bg-green-100 text-green-600 rounded-full hover:bg-green-200 transition-all"
-              >
-                <Check className="h-5 w-5" />
-              </button>
-              <button
-                onClick={() => onUpdateStatus(leave.id, "REJECTED")}
-                className="p-2 bg-red-100 text-red-600 rounded-full hover:bg-red-200 transition-all"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-          )}
+          
+          {leave.status === "PENDING" ? (
+  <div className="flex justify-center space-x-4">
+    <button
+      onClick={() => onUpdateStatus(leave.id, "APPROVED")}
+      className="p-2 bg-green-100 text-green-600 rounded-full hover:bg-green-200 transition-all"
+    >
+      <Check className="h-5 w-5" />
+    </button>
+    <button
+      onClick={() => onUpdateStatus(leave.id, "REJECTED")}
+      className="p-2 bg-red-100 text-red-600 rounded-full hover:bg-red-200 transition-all"
+    >
+      <X className="h-5 w-5" />
+    </button>
+  </div>
+) : (
+  <p className="text-center text-lg font-semibold text-gray-600">
+    Leave has been {leave.status.toLowerCase()}.
+  </p>
+)}
+
         </div>
         <div className="p-6 border-t border-gray-200 flex justify-end">
           <button
@@ -138,10 +144,15 @@ export default function LeaveList() {
   const [statusFilter, setStatusFilter] = useState("");
   const [employeeIdFilter, setEmployeeIdFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 7;
+  const itemsPerPage = 5;
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
+    setCurrentPage(1); // Reset pagination when filter changes
+  }, [employeeIdFilter, statusFilter]);
+  
+
+  useEffect(() => {  
     fetchLeavesAndEmployees();
     fetchLeaveBalances();
   }, [year]);
@@ -150,8 +161,7 @@ export default function LeaveList() {
     try {
       const leaveData = await LeaveService.hr.getAllLeaves();
       const employeeData = await EmployeeService.getEmployees();
-
-      // Create a map of employee roles
+  
       const employeeMap = employeeData.reduce((map, emp) => {
         map[emp.employeeId.toString()] = {
           fullName: emp.fullName,
@@ -159,15 +169,21 @@ export default function LeaveList() {
         };
         return map;
       }, {});
-
-      // Enrich leaves with employee names
+  
       const filteredLeaves = leaveData.map((leave) => ({
         ...leave,
         employeeName: employeeMap[leave.employeeId.toString()]?.fullName || "Unknown",
         employeeRole: employeeMap[leave.employeeId.toString()]?.role || "Unknown",
       }));
-
-      setLeaves(filteredLeaves);
+  
+      // Only update state if the data has changed
+      setLeaves((prevLeaves) => {
+        if (JSON.stringify(prevLeaves) !== JSON.stringify(filteredLeaves)) {
+          return filteredLeaves;
+        }
+        return prevLeaves;
+      });
+  
       setLoading(false);
     } catch (err) {
       setError("Error fetching leave or employee data.");
@@ -191,13 +207,17 @@ export default function LeaveList() {
         status: status.toUpperCase(),
         remarks: status === "APPROVED" ? "Approved by HR" : "Rejected by HR",
       });
-      setIsDetailsModalOpen(false);
-      window.location.reload()
+      setIsDetailsModalOpen(true);
       setLeaves((prevLeaves) =>
         prevLeaves.map((leave) =>
           leave.id === leaveId ? { ...leave, status: updatedLeave.status } : leave
         )
       );
+
+      setSelectedLeave((prevLeave) => ({
+        ...prevLeave,
+        status: updatedLeave.status,
+      }));
 
       // Update leave balances
       setLeaveBalances((prevBalances) =>
@@ -223,6 +243,7 @@ export default function LeaveList() {
     );
     setSelectedLeaveBalance(balances.length > 0 ? balances : null);
     setIsBalanceModalOpen(true);
+
   };
 
   const handleShowLeaveDetails = (leave) => {
@@ -240,21 +261,23 @@ export default function LeaveList() {
     setSelectedLeave(null);
   };
 
-  // Filtered and paginated leaves
-  const filteredLeaves = leaves.filter((leave) => {
-    const statusMatch = statusFilter ? leave.status === statusFilter : true;
-    const employeeMatch = employeeIdFilter
-      ? leave.employeeId.toString().includes(employeeIdFilter)
-      : true;
-    return statusMatch && employeeMatch;
-  });
+  // Ensure filtering is applied before pagination
+const filteredLeaves = leaves.filter((leave) => {
+  const statusMatch = statusFilter ? leave.status === statusFilter : true;
+  const employeeMatch = employeeIdFilter
+    ? leave.employeeId.toString().includes(employeeIdFilter)
+    : true;
+  return statusMatch && employeeMatch;
+});
 
-  // Pagination logic
-  const indexOfLastLeave = currentPage * itemsPerPage;
-  const indexOfFirstLeave = indexOfLastLeave - itemsPerPage;
-  const currentLeaves = filteredLeaves.slice(indexOfFirstLeave, indexOfLastLeave);
+// Apply pagination AFTER filtering
+const indexOfLastLeave = currentPage * itemsPerPage;
+const indexOfFirstLeave = indexOfLastLeave - itemsPerPage;
+const currentLeaves = filteredLeaves.slice(indexOfFirstLeave, indexOfLastLeave);
 
-  const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / itemsPerPage));
+// Update total pages based on the filtered data
+const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / itemsPerPage));
+
 
   const handlePageChange = (pageNumber) => {
     if (pageNumber < 1 || pageNumber > totalPages) return;

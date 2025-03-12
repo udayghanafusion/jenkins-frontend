@@ -22,7 +22,7 @@ const Attendance = () => {
     try {
       let data;
       if (selectedEmployeeId) {
-        data = await AttendanceService.getAttendanceSummaryByEmployee(selectedEmployeeId, startDate, endDate);
+        data = await AttendanceService.getAttendanceSummary(selectedEmployeeId, startDate, endDate);
       } else {
         data = await AttendanceService.getAllAttendanceSummary(startDate, endDate);
       }
@@ -75,15 +75,14 @@ const Attendance = () => {
     return new Date().toISOString().split("T")[0];
   }
 
-  // ✅ Pagination Logic
   const lastIndex = currentPage * recordsPerPage;
   const firstIndex = lastIndex - recordsPerPage;
   const currentRecords = attendanceData.slice(firstIndex, lastIndex);
   const totalPages = Math.ceil(attendanceData.length / recordsPerPage);
 
-  // ✅ Helper function to format time
+
   const formatTime = (time) => {
-    if (!time) return "N/A"; // Handle null or undefined
+    if (!time) return "N/A"; 
     try {
       return new Date(time).toLocaleTimeString();
     } catch (error) {
@@ -92,9 +91,8 @@ const Attendance = () => {
     }
   };
 
-  // ✅ Helper function to format working hours
   const formatWorkingHours = (workingHours) => {
-    if (!workingHours) return "00:00:00"; // Handle null or undefined
+    if (!workingHours) return "00:00:00"; 
 
     // Assuming workingHours is in hours (e.g., 0.016666666666666666 = 1 minute)
     const totalSeconds = Math.round(workingHours * 3600); // Convert hours to seconds
