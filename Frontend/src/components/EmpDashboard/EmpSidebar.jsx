@@ -1,7 +1,7 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { FaCogs, FaUser, FaCalendar, FaClock, FaFile, FaChevronLeft, FaChevronRight, FaChevronCircleLeft, FaChevronCircleRight, FaBars } from "react-icons/fa";
-import logo from "../../assets/logo.jpg";
+import { FaCogs, FaUser, FaCalendar, FaClock, FaFile, FaBars, } from "react-icons/fa";
+
 
 const EmpSidebar = ({ isOpen, setIsOpen , isHovered, setIsHovered }) => {
   const location = useLocation();
@@ -12,23 +12,23 @@ const EmpSidebar = ({ isOpen, setIsOpen , isHovered, setIsHovered }) => {
 
   return (
     <div
-      className={`bg-gray-800 text-white h-screen fixed left-0 top-0 bottom-0 z-50 transition-all duration-300 ${
-        isHovered || isOpen ? "w-64" : "w-20"
-      }`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >      
-      
-      <div className="bg-teal-700 h-16 flex items-center justify-between px-4 space-x-1">
-              <img
-                src={logo}
-                alt="Logo"
-                className={`h-10 transition-all duration-300 ${
-                  isHovered || isOpen ? "w-28 h-10" : "w-13 h-8"
-                } invert mix-blend-lighten brightness-1000 contrast-200`}
-              />
-              
-            </div>
+          className={`bg-gray-800 text-white h-screen fixed left-0 top-0 bottom-0 z-50 transition-all duration-300 ${
+            isOpen ? "w-64" : "w-20"
+          }`}
+        >
+          {/* Sidebar Header with Toggle Button */}
+          <div className="bg-teal-700 h-16 flex items-center justify-between px-4 space-x-1">
+            <h1 className={`text-xl font-bold text-white ${!isOpen && "hidden"}`}>
+              HRMS
+            </h1>
+            <button
+              onClick={() => setIsOpen(!isOpen)}
+              className="text-white focus:outline-none"
+            >
+              {isOpen ? <FaBars /> : <FaBars />}
+            </button>
+          </div>
+    
 
       <div className="px-4 mt-4 space-y-2">
         <NavLink

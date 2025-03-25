@@ -1,27 +1,23 @@
 import React, { useState } from 'react';
-import HrSidebar from '../components/Dashboard/HrSideBar';
+import HrSidebar from './../components/Dashboard/HrSideBar'
 import Navbar from '../components/Dashboard/Navbar';
 import { Outlet } from 'react-router-dom';
 
 const HrDashboard = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true); // Sidebar open/close state
 
   return (
     <div className="flex">
+      {/* Sidebar with Toggle Control */}
+      <HrSidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
 
-      <HrSidebar 
-        isOpen={isSidebarOpen} 
-        setIsOpen={setIsSidebarOpen} 
-        isHovered={isHovered} 
-        setIsHovered={setIsHovered} 
-      />
+      {/* Main Content - Adjusts based on Sidebar State */}
       <div
         className={`transition-all duration-300 flex-1 bg-gray-100 h-screen ${
-          isHovered || isSidebarOpen ? "ml-64" : "ml-20"
+          isSidebarOpen ? "ml-64" : "ml-20"
         }`}
       >
-        <Navbar isSidebarOpen={isSidebarOpen} />
+        <Navbar />
         <Outlet />
       </div>
     </div>

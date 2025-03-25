@@ -1,43 +1,42 @@
-import React, { useState } from "react";
+import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  FaBuilding,
   FaTachometerAlt,
   FaUsers,
+  FaBuilding,
   FaCalendarAlt,
   FaFile,
   FaShieldAlt,
   FaClock,
   FaLaptop,
+  FaBars,
 } from "react-icons/fa";
-import logo from "../../assets/logo.jpg";
 
-const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
+const AdminSidebar = ({ isOpen, setIsOpen }) => {
   const location = useLocation();
-  
-    // Collapse sidebar when navigating
-    React.useEffect(() => {
-      setIsOpen(false);
-    }, [location.pathname]);
+
+  // Collapse sidebar when navigating
+  React.useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname]);
 
   return (
     <div
       className={`bg-gray-800 text-white h-screen fixed left-0 top-0 bottom-0 z-50 transition-all duration-300 ${
-        isHovered || isOpen ? "w-64" : "w-20"
+        isOpen ? "w-64" : "w-20"
       }`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
       {/* Sidebar Header with Toggle Button */}
       <div className="bg-teal-700 h-16 flex items-center justify-between px-4 space-x-1">
-        <img
-          src={logo}
-          alt="Logo"
-          className={`h-10 transition-all duration-300 ${
-            isHovered || isOpen ? "w-28 h-10" : "w-13 h-8"
-          } invert mix-blend-lighten brightness-1000 contrast-200`}
-        />
-        
+        <h1 className={`text-xl font-bold text-white ${!isOpen && "hidden"}`}>
+          HRMS
+        </h1>
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="text-white focus:outline-none"
+        >
+          {isOpen ? <FaBars /> : <FaBars />}
+        </button>
       </div>
 
       {/* Sidebar Menu */}
@@ -54,7 +53,7 @@ const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
           }
         >
           <FaTachometerAlt />
-          {(isHovered || isOpen) && <span className="ml-3">Dashboard</span>}
+          {isOpen && <span className="ml-3">Dashboard</span>}
         </NavLink>
 
         <NavLink
@@ -68,7 +67,7 @@ const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
           }
         >
           <FaUsers />
-          {(isHovered || isOpen) && <span className="ml-3">Employees</span>}
+          {isOpen && <span className="ml-3">Employees</span>}
         </NavLink>
 
         <NavLink
@@ -82,7 +81,7 @@ const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
           }
         >
           <FaBuilding />
-          {(isHovered || isOpen) && <span className="ml-3">Departments</span>}
+          {isOpen && <span className="ml-3">Departments</span>}
         </NavLink>
 
         <NavLink
@@ -96,7 +95,7 @@ const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
           }
         >
           <FaCalendarAlt />
-          {(isHovered || isOpen) && <span className="ml-3">Leaves</span>}
+          {isOpen && <span className="ml-3">Leaves</span>}
         </NavLink>
 
         <NavLink
@@ -110,7 +109,7 @@ const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
           }
         >
           <FaClock />
-          {(isHovered || isOpen) && <span className="ml-3">Attendance</span>}
+          {isOpen && <span className="ml-3">Attendance</span>}
         </NavLink>
 
         <NavLink
@@ -124,7 +123,7 @@ const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
           }
         >
           <FaShieldAlt />
-          {(isHovered || isOpen) && <span className="ml-3">Access</span>}
+          {isOpen && <span className="ml-3">Access</span>}
         </NavLink>
 
         <NavLink
@@ -138,7 +137,7 @@ const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
           }
         >
           <FaLaptop />
-          {(isHovered || isOpen) && <span className="ml-3">Assets</span>}
+          {isOpen && <span className="ml-3">Assets</span>}
         </NavLink>
 
         <NavLink
@@ -152,7 +151,7 @@ const AdminSidebar = ({ isOpen, setIsOpen, isHovered, setIsHovered }) => {
           }
         >
           <FaFile />
-          {(isHovered || isOpen) && <span className="ml-3">Documents</span>}
+          {isOpen && <span className="ml-3">Documents</span>}
         </NavLink>
       </div>
     </div>

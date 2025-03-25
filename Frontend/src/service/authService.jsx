@@ -24,10 +24,10 @@ export const AuthService = {
   
     // Save user and token to local storage
     setUser: (userData) => {
-      const { token, employeeId, ...user } = userData;
-      sessionStorage.setItem("user", JSON.stringify({ ...user, employeeId }));
+      const {email, token, employeeId, ...user } = userData;
+      sessionStorage.setItem("user", JSON.stringify({ ...user, employeeId, email }));
       sessionStorage.setItem("token", token);
-      console.log("User set:", { ...user, employeeId });
+      console.log("User set:", { ...user, employeeId, email });
     },
   
     // Remove user and token from local storage

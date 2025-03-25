@@ -74,7 +74,7 @@ function App() {
           <Route path="/employee/dashboard/leaves" element={<EmployeeLeaves />}></Route>
           <Route path="/employee/dashboard/attendance" element={<EmployeeAttendance />}></Route>
           <Route path="/employee/dashboard/documents" element={<DocumentManagement />}></Route>
-          <Route path="/employee/dashboard/Change-password" element={<ChangePassword />}></Route>
+          <Route path="/employee/dashboard/change-password" element={<ChangePassword />}></Route>
         </Route>
     </Routes>
     </BrowserRouter>

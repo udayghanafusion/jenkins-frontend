@@ -12,7 +12,7 @@ export const EmployeeService = {
              return;
            }
     
-           const { user } = AuthService.getUserData();
+          const { user } = AuthService.getUserData();
           const isAdmin = user?.role === 'ADMIN';
           
            const endpoint = isAdmin 
