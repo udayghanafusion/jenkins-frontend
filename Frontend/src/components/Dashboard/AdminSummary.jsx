@@ -49,7 +49,7 @@ const AdminSummary = () => {
                     <p className='text-lg font-semibold text-gray-700'>Total Departments</p>
                     <div className='flex justify-between items-center mt-4'>
                         <FaBuilding className='text-6xl text-blue-500' />
-                        <p className='text-4xl font-bold text-gray-800'>3</p>
+                        <p className='text-4xl font-bold text-gray-800'>4</p>
                     </div>
                 </div>
             </div>

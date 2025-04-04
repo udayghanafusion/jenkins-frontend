@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { LeaveService } from "../../service/leaveService";
 import { EmployeeService } from "../../service/employeeService";
-import { Check, X, Search } from "lucide-react";
+import { Check, X, Search, Loader2 } from "lucide-react";
 
 // Modal Component to show Leave Balance details
 function LeaveBalanceModal({ isOpen, leaveBalance, onClose }) {
@@ -52,6 +52,20 @@ function LeaveBalanceModal({ isOpen, leaveBalance, onClose }) {
 
 // Modal Component to show Leave Details
 function LeaveDetailsModal({ isOpen, leave, onClose, onUpdateStatus }) {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [processingAction, setProcessingAction] = useState(null); // 'APPROVE' or 'REJECT'
+
+  const handleStatusUpdate = async (leaveId, status) => {
+    setIsProcessing(true);
+    setProcessingAction(status === "APPROVED" ? "APPROVE" : "REJECT");
+    try {
+      await onUpdateStatus(leaveId, status);
+    } finally {
+      setIsProcessing(false);
+      setProcessingAction(null);
+    }
+  };
+
   if (!isOpen || !leave) return null;
 
   return (
@@ -97,31 +111,66 @@ function LeaveDetailsModal({ isOpen, leave, onClose, onUpdateStatus }) {
           </div>
           
           {leave.status === "PENDING" ? (
-  <div className="flex justify-center space-x-4">
-    <button
-      onClick={() => onUpdateStatus(leave.id, "APPROVED")}
-      className="p-2 bg-green-100 text-green-600 rounded-full hover:bg-green-200 transition-all"
-    >
-      <Check className="h-5 w-5" />
-    </button>
-    <button
-      onClick={() => onUpdateStatus(leave.id, "REJECTED")}
-      className="p-2 bg-red-100 text-red-600 rounded-full hover:bg-red-200 transition-all"
-    >
-      <X className="h-5 w-5" />
-    </button>
-  </div>
-) : (
-  <p className="text-center text-lg font-semibold text-gray-600">
-    Leave has been {leave.status.toLowerCase()}.
-  </p>
-)}
-
+            <div className="flex justify-center space-x-4">
+              {/* Approve Button - only show if not processing reject */}
+              {(processingAction !== "REJECT") && (
+                <button
+                  onClick={() => handleStatusUpdate(leave.id, "APPROVED")}
+                  disabled={isProcessing}
+                  className={`p-2 rounded-full transition-all flex items-center justify-center ${
+                    isProcessing
+                      ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                      : "bg-green-100 text-green-600 hover:bg-green-200"
+                  }`}
+                >
+                  {isProcessing && processingAction === "APPROVE" ? (
+                    <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Approving...
+                    </>
+                  ) : (
+                    <Check className="h-5 w-5" />
+                  )}
+                </button>
+              )}
+              
+              {/* Reject Button - only show if not processing approve */}
+              {(processingAction !== "APPROVE") && (
+                <button
+                  onClick={() => handleStatusUpdate(leave.id, "REJECTED")}
+                  disabled={isProcessing}
+                  className={`p-2 rounded-full transition-all flex items-center justify-center ${
+                    isProcessing
+                      ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                      : "bg-red-100 text-red-600 hover:bg-red-200"
+                  }`}
+                >
+                  {isProcessing && processingAction === "REJECT" ? (
+                    <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Rejecting...
+                    </>
+                  ) : (
+                    <X className="h-5 w-5" />
+                  )}
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="text-center text-lg font-semibold text-gray-600">
+              Leave has been {leave.status.toLowerCase()}.
+            </p>
+          )}
         </div>
         <div className="p-6 border-t border-gray-200 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all"
+            disabled={isProcessing}
+            className={`px-4 py-2 rounded-lg transition-all ${
+              isProcessing
+                ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                : "bg-red-500 text-white hover:bg-red-600"
+            }`}
           >
             Close
           </button>
@@ -145,12 +194,11 @@ export default function LeaveList() {
   const [employeeIdFilter, setEmployeeIdFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
-  const [searchTerm, setSearchTerm] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     setCurrentPage(1); // Reset pagination when filter changes
   }, [employeeIdFilter, statusFilter]);
-  
 
   useEffect(() => {  
     fetchLeavesAndEmployees();
@@ -176,14 +224,7 @@ export default function LeaveList() {
         employeeRole: employeeMap[leave.employeeId.toString()]?.role || "Unknown",
       }));
   
-      // Only update state if the data has changed
-      setLeaves((prevLeaves) => {
-        if (JSON.stringify(prevLeaves) !== JSON.stringify(filteredLeaves)) {
-          return filteredLeaves;
-        }
-        return prevLeaves;
-      });
-  
+      setLeaves(filteredLeaves);
       setLoading(false);
     } catch (err) {
       setError("Error fetching leave or employee data.");
@@ -203,10 +244,13 @@ export default function LeaveList() {
 
   const handleUpdateStatus = async (leaveId, status) => {
     try {
+      setIsProcessing(true);
+      
       const updatedLeave = await LeaveService.hr.processLeaveRequest(leaveId, {
         status: status.toUpperCase(),
         remarks: status === "APPROVED" ? "Approved by HR" : "Rejected by HR",
       });
+      
       setIsDetailsModalOpen(true);
       setLeaves((prevLeaves) =>
         prevLeaves.map((leave) =>
@@ -234,6 +278,8 @@ export default function LeaveList() {
       );
     } catch (error) {
       console.error("Error updating leave status.", error);
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -243,7 +289,6 @@ export default function LeaveList() {
     );
     setSelectedLeaveBalance(balances.length > 0 ? balances : null);
     setIsBalanceModalOpen(true);
-
   };
 
   const handleShowLeaveDetails = (leave) => {
@@ -261,23 +306,19 @@ export default function LeaveList() {
     setSelectedLeave(null);
   };
 
-  // Ensure filtering is applied before pagination
-const filteredLeaves = leaves.filter((leave) => {
-  const statusMatch = statusFilter ? leave.status === statusFilter : true;
-  const employeeMatch = employeeIdFilter
-    ? leave.employeeId.toString().includes(employeeIdFilter)
-    : true;
-  return statusMatch && employeeMatch;
-});
+  const filteredLeaves = leaves.filter((leave) => {
+    const statusMatch = statusFilter ? leave.status === statusFilter : true;
+    const employeeMatch = employeeIdFilter
+      ? leave.employeeId.toString().includes(employeeIdFilter)
+      : true;
+    return statusMatch && employeeMatch;
+  });
 
-// Apply pagination AFTER filtering
-const indexOfLastLeave = currentPage * itemsPerPage;
-const indexOfFirstLeave = indexOfLastLeave - itemsPerPage;
-const currentLeaves = filteredLeaves.slice(indexOfFirstLeave, indexOfLastLeave);
+  const indexOfLastLeave = currentPage * itemsPerPage;
+  const indexOfFirstLeave = indexOfLastLeave - itemsPerPage;
+  const currentLeaves = filteredLeaves.slice(indexOfFirstLeave, indexOfLastLeave);
 
-// Update total pages based on the filtered data
-const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / itemsPerPage));
-
+  const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / itemsPerPage));
 
   const handlePageChange = (pageNumber) => {
     if (pageNumber < 1 || pageNumber > totalPages) return;
@@ -288,11 +329,15 @@ const totalPages = Math.max(1, Math.ceil(filteredLeaves.length / itemsPerPage));
   const isNextDisabled = currentPage >= totalPages;
 
   if (loading) {
-    return <div className="text-center">Loading...</div>;
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <Loader2 className="h-12 w-12 animate-spin text-blue-500" />
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="text-center text-red-600">{error}</div>;
+    return <div className="text-center text-red-600 py-8">{error}</div>;
   }
 
   return (

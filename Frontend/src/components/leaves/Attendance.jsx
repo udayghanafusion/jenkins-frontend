@@ -8,7 +8,7 @@ const Attendance = () => {
   const [endDate, setEndDate] = useState(getTodayDate());
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const recordsPerPage = 6;
+  const recordsPerPage = 7;
   const [employees, setEmployees] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
 
@@ -162,7 +162,6 @@ const Attendance = () => {
               <th className="p-3 border w-32">Name</th>
               <th className="p-3 border w-40">Check-In Time</th>
               <th className="p-3 border w-40">Check-Out Time</th>
-              <th className="p-3 border w-52">Work Description</th>
               <th className="p-3 border w-28">Working Hours</th>
               <th className="p-3 border w-28">Date</th>
               <th className="p-3 border w-28">Status</th>
@@ -178,7 +177,6 @@ const Attendance = () => {
                   </td>
                   <td className="p-3 border">{formatTime(record.checkIn)}</td>
                   <td className="p-3 border">{formatTime(record.checkOut)}</td>
-                  <td className="p-3 border">{record.workDescription || "N/A"}</td>
                   <td className="p-3 border">
                     {formatWorkingHours(record.workingHours)}
                   </td>

@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { AttendanceService } from "../../service/attendanceService";
 import { AuthService } from "../../service/authService";
+import { FiClock, FiCheckCircle, FiAlertCircle } from "react-icons/fi";
+import { format, differenceInHours, differenceInMinutes, parseISO } from 'date-fns';
 
 const formatTime = (timeString) => {
   if (!timeString) return "--:--";
   try {
-    const time = timeString.split("T")[1]?.split(".")[0]?.slice(0, 5) || "--:--";
-    const [hours, minutes] = time.split(":");
-    const formattedHours = ((hours % 12) || 12).toString().padStart(2, '0');
-    const period = hours >= 12 ? 'PM' : 'AM';
-    return `${formattedHours}:${minutes} ${period}`;
+    const date = new Date(timeString);
+    return format(date, 'hh:mm a');
   } catch (error) {
     console.error("Error formatting time:", error.message);
     return "--:--";
@@ -18,14 +17,16 @@ const formatTime = (timeString) => {
 
 const calculateWorkingHours = (checkIn, checkOut) => {
   if (!checkIn || !checkOut) return "--:--";
-  const checkInTime = new Date(checkIn).getTime();
-  const checkOutTime = new Date(checkOut).getTime();
-  const diff = checkOutTime - checkInTime;
-
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
-  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+  try {
+    const start = parseISO(checkIn);
+    const end = parseISO(checkOut);
+    const hours = differenceInHours(end, start);
+    const minutes = differenceInMinutes(end, start) % 60;
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+  } catch (error) {
+    console.error("Error calculating working hours:", error);
+    return "--:--";
+  }
 };
 
 const EmployeeAttendance = () => {
@@ -35,9 +36,11 @@ const EmployeeAttendance = () => {
   const [timer, setTimer] = useState(0);
   const [showPopup, setShowPopup] = useState(false);
   const [checkInTimestamp, setCheckInTimestamp] = useState(null);
+  const [todayRecord, setTodayRecord] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const employeeId = user?.employeeId;
-  const today = new Date().toISOString().split("T")[0];
+  const today = format(new Date(), 'yyyy-MM-dd');
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -66,38 +69,47 @@ const EmployeeAttendance = () => {
       interval = setInterval(() => {
         setTimer(Math.floor((Date.now() - checkInTimestamp) / 1000));
       }, 1000);
-    } else {
-      clearInterval(interval);
     }
     return () => clearInterval(interval);
   }, [isCheckedIn, checkInTimestamp]);
 
   const fetchAttendance = async () => {
     try {
+      setLoading(true);
       const data = await AttendanceService.getEmployeeById(employeeId);
       const records = Array.isArray(data) ? data : [data];
       setAttendanceRecords(records);
 
-      const todayRecord = records.find((rec) => rec.date.split("T")[0] === today);
-      if (todayRecord?.checkIn && !todayRecord?.checkOut) {
-        setIsCheckedIn(true);
-        const checkInTime = new Date(todayRecord.checkIn).getTime();
-        setCheckInTimestamp(checkInTime);
-        sessionStorage.setItem("checkInTimestamp", checkInTime);
+      const todayRec = records.find(rec => rec.date.split("T")[0] === today);
+      setTodayRecord(todayRec);
+
+      if (todayRec) {
+        if (todayRec.checkIn && !todayRec.checkOut) {
+          setIsCheckedIn(true);
+          const checkInTime = new Date(todayRec.checkIn).getTime();
+          setCheckInTimestamp(checkInTime);
+          sessionStorage.setItem("checkInTimestamp", checkInTime);
+        } else if (todayRec.checkIn && todayRec.checkOut) {
+          setIsCheckedIn(false);
+          sessionStorage.removeItem("checkInTimestamp");
+        }
       }
     } catch (error) {
       console.error("Error fetching attendance:", error.message);
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleCheckIn = async () => {
-    if (isCheckedIn) return;
+    if (isCheckedIn || (todayRecord && todayRecord.checkOut)) return;
+    
     try {
       await AttendanceService.checkIn(employeeId);
       const checkInTime = Date.now();
       setCheckInTimestamp(checkInTime);
       sessionStorage.setItem("checkInTimestamp", checkInTime);
-      setTimeout(fetchAttendance, 500);
+      await fetchAttendance();
       setIsCheckedIn(true);
     } catch (error) {
       console.error(error.message);
@@ -105,15 +117,13 @@ const EmployeeAttendance = () => {
   };
 
   const handleCheckOutClick = () => {
-    setShowPopup(true); // Show confirmation popup
+    setShowPopup(true);
   };
 
   const handleConfirmCheckout = async () => {
-    if (!isCheckedIn) return;
-
     try {
-      await AttendanceService.checkOut(employeeId); // Call checkout without work description
-      setTimeout(fetchAttendance, 500);
+      await AttendanceService.checkOut(employeeId);
+      await fetchAttendance();
       setIsCheckedIn(false);
       setShowPopup(false);
       sessionStorage.removeItem("checkInTimestamp");
@@ -122,68 +132,191 @@ const EmployeeAttendance = () => {
     }
   };
 
+  const formatTimer = (seconds) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    return `${hours}h ${minutes}m ${secs}s`;
+  };
+
+  const getStatusBadge = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'present':
+        return <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs flex items-center gap-1"><FiCheckCircle /> Present</span>;
+      case 'absent':
+        return <span className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs flex items-center gap-1"><FiAlertCircle /> Absent</span>;
+      case 'late':
+        return <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs flex items-center gap-1"><FiClock /> Late</span>;
+      default:
+        return <span className="bg-gray-100 text-gray-800 px-2 py-1 rounded-full text-xs">Pending</span>;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Attendance</h2>
-        <div className="relative">
+    <div className="p-6 bg-gray-50 rounded-lg shadow-md">
+      
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+          <h2 className="text-3xl font-bold text-gray-800">My Attendance</h2>
+          
+        </div>
+        
+        <div className="relative w-full md:w-auto">
           <button
             onClick={isCheckedIn ? handleCheckOutClick : handleCheckIn}
-            className={`px-5 py-2 text-white font-semibold rounded-lg shadow-md ${
-              isCheckedIn ? "bg-blue-600 hover:bg-blue-700" : "bg-green-600 hover:bg-green-700"
-            }`}
+            disabled={todayRecord?.checkOut}
+            className={`px-6 py-3 text-white font-semibold rounded-lg shadow-md transition-all w-full md:w-48
+              ${todayRecord?.checkOut ? 'bg-gray-400 cursor-not-allowed' : 
+                isCheckedIn ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}
+              flex items-center justify-center gap-2`}
           >
-            {isCheckedIn
-              ? `Clock Out (${Math.floor(timer / 3600)}h ${Math.floor((timer % 3600) / 60)}m ${timer % 60}s)`
-              : "Clock In"}
+            {todayRecord?.checkOut ? (
+              <>
+                <FiCheckCircle /> Done for today
+              </>
+            ) : isCheckedIn ? (
+              <>
+                <FiClock /> {formatTimer(timer)}
+              </>
+            ) : (
+              <>
+                <FiClock /> Clock In
+              </>
+            )}
           </button>
+          
+          {todayRecord?.checkIn && !todayRecord?.checkOut && (
+            <p className="text-xs text-gray-500 mt-1 text-center">
+              Last check-in at {formatTime(todayRecord.checkIn)}
+            </p>
+          )}
         </div>
       </div>
+      
+
 
       {showPopup && (
         <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 z-50">
-          <div className="bg-white shadow-lg rounded-lg p-10 w-96 text-center">
-            <p className="text-lg text-gray-700 font-semibold">
-              Are you sure you want to check out?
+          <div className="bg-white shadow-xl rounded-xl p-8 w-96 text-center">
+            <div className="mb-6">
+              <FiClock className="mx-auto text-4xl text-blue-500" />
+            </div>
+            <h3 className="text-xl font-semibold text-gray-800 mb-2">Confirm Check Out</h3>
+            <p className="text-gray-600 mb-6">
+              You've worked for {formatTimer(timer)} today. Are you sure you want to check out?
             </p>
-            <div className="flex justify-center gap-6 mt-6">
+            <div className="flex justify-center gap-4">
               <button
-                className="bg-red-500 text-white px-6 py-2 rounded-lg"
-                onClick={handleConfirmCheckout} // Proceed with checkout
+                className="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg transition-colors"
+                onClick={handleConfirmCheckout}
               >
-                Yes
+                Yes, Check Out
               </button>
-              <button className="bg-gray-300 px-6 py-2 rounded-lg" onClick={() => setShowPopup(false)}>
-                No
+              <button 
+                className="bg-gray-200 hover:bg-gray-300 px-6 py-2 rounded-lg transition-colors"
+                onClick={() => setShowPopup(false)}
+              >
+                Cancel
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <table className="min-w-full bg-white shadow-md rounded-lg">
-        <thead className="bg-gray-100">
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Clock In</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Clock Out</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Working Hours</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {attendanceRecords.map((record, index) => (
-            <tr key={index} className="border-t">
-              <td className="px-6 py-4">{record.date.split("T")[0]}</td>
-              <td className="px-6 py-4">{formatTime(record.checkIn)}</td>
-              <td className="px-6 py-4">{formatTime(record.checkOut)}</td>
-              <td className="px-6 py-4">{calculateWorkingHours(record.checkIn, record.checkOut)}</td>
-              <td className="px-6 py-4">{record.status}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="bg-white rounded-xl shadow-md overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clock In</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clock Out</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Working Hours</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {attendanceRecords.length > 0 ? (
+                attendanceRecords.map((record, index) => (
+                  <tr key={index} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">
+                        {record.date.split("T")[0]}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">
+                        {formatTime(record.checkIn)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">
+                        {formatTime(record.checkOut)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900">
+                        {calculateWorkingHours(record.checkIn, record.checkOut)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {getStatusBadge(record.status)}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="5" className="px-6 py-4 text-center text-gray-500">
+                    No attendance records found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="mt-8 bg-blue-50 rounded-lg p-4 border border-blue-100">
+        <h3 className="text-lg font-semibold text-blue-800 mb-2">Attendance Summary</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+            <p className="text-sm text-gray-500">Total Present Days</p>
+            <p className="text-2xl font-bold text-blue-600">
+              {attendanceRecords.filter(r => r.status?.toLowerCase() === 'present').length}
+            </p>
+          </div>
+          <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+            <p className="text-sm text-gray-500">Total Absent Days</p>
+            <p className="text-2xl font-bold text-red-600">
+              {attendanceRecords.filter(r => r.status?.toLowerCase() === 'absent').length}
+            </p>
+          </div>
+          <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+            <p className="text-sm text-gray-500">Average Working Hours</p>
+            <p className="text-2xl font-bold text-green-600">
+              {attendanceRecords.length > 0 
+                ? attendanceRecords
+                    .filter(r => r.checkIn && r.checkOut)
+                    .reduce((acc, curr) => {
+                      const [h, m] = calculateWorkingHours(curr.checkIn, curr.checkOut).split(':');
+                      return acc + parseInt(h) + parseInt(m)/60;
+                    }, 0) / attendanceRecords.filter(r => r.checkIn && r.checkOut).length || 0
+                : 0
+              }h
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
+    
   );
 };
 

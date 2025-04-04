@@ -5,7 +5,6 @@ const leaveManagementLink = import.meta.env.VITE_ATTENDANCE_LEAVE_MANAGEMENT;
 const token = sessionStorage.getItem("token");
 
 export const LeaveService = {
-  // Employee-specific methods
   employee: {
     async getLeaves() {
       const { user } = AuthService.getUserData();
@@ -18,6 +17,17 @@ export const LeaveService = {
       const { user } = AuthService.getUserData();
       const employeeId = user.employeeId;
       const response = await axios.get(`${leaveManagementLink}/api/employee/leave-balances/${employeeId}?year=${year}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
+      return response.data;
+    },
+
+    async getBalances() {
+      const { user } = AuthService.getUserData();
+      const employeeId = user.employeeId;
+      const response = await axios.get(`${leaveManagementLink}/api/employee/balance/${employeeId}`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },

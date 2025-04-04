@@ -17,7 +17,7 @@ import ChangePassword from "./components/EmpDashboard/ChangePassword";
 import AssetTracking from "./components/Dashboard/AssetTracking";
 import DocumentManagement from "./components/EmpDashboard/EmployeeDocument";
 import Documents from "./components/leaves/Documents.";
-
+import ForgotPassword from "./pages/ForgetPassword";
 
 
 function App() {
@@ -26,6 +26,7 @@ function App() {
     <Routes>
         <Route path="/" element={<Navigate to="./login" />}></Route>
         <Route path="/login" element={<Login />}></Route>
+        <Route path="/forgot-password" element={<ForgotPassword />}></Route>
         <Route path="/admin/dashboard" element={<AdminDashboard />}>
           <Route index element={<AdminSummary />}></Route>
           <Route path="/admin/dashboard/profile" element={<EmployeeProfile />}></Route>

@@ -117,7 +117,7 @@ const Login = () => {
                             />
                             <span className="ml-2 text-gray-700">Remember Me</span>
                         </label>
-                        <a href="#" className="text-teal-600">Forgot Password?</a>
+                        <a href="/forgot-password" className="text-teal-600">Forgot Password?</a>
                     </div>
                     <div className="mb-4">
                         <button
