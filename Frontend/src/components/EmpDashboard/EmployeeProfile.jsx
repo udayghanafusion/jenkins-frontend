@@ -87,7 +87,7 @@ export default function EmployeeProfile() {
     if (address.length < 5 || address.length > 100) {
       return "Address must be between 5 and 100 characters.";
     }
-    if (!/^[#.0-9a-zA-Z\\s,-/]+$/.test(address)) {
+    if (!/^[#.0-9a-zA-Z\\s,-/ #]+$/.test(address)) {
       return "Address can only contain letters, numbers, commas, periods, and spaces.";
     }
     return null;
@@ -119,11 +119,13 @@ export default function EmployeeProfile() {
       if (!response.ok) {
         const errorText = await response.text(); // Get the response as text
         throw new Error(errorText || "Failed to update address.");
+        
       }
   
       const updatedEmployee = await response.json();
       setEmployee(updatedEmployee);
       setIsEditingAddress(false); // Exit edit mode after update
+      fetchEmployeeDetails();
     } catch (err) {
       console.error("Error in updating address:", err);
       setError(err.message || "An error occurred while updating the address.");
@@ -148,6 +150,7 @@ export default function EmployeeProfile() {
     const validationError = validatePhoneNumber(newPhoneNumber);
     if (validationError) {
       setPhoneError(validationError);
+
       return;
     }
 
@@ -177,6 +180,7 @@ export default function EmployeeProfile() {
       setEmployee(updatedEmployee);
       setError(null);
       setIsEditingPhone(false); // Exit edit mode after update
+      fetchEmployeeDetails();
     } catch (err) {
       console.error("Error in updating phone number:", err);
       setError(err.message || "An error occurred while updating phone number.");

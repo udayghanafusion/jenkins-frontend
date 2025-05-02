@@ -276,6 +276,8 @@ export default function LeaveList() {
             : balance
         )
       );
+      fetchLeavesAndEmployees();
+    fetchLeaveBalances();
     } catch (error) {
       console.error("Error updating leave status.", error);
     } finally {

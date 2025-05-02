@@ -389,9 +389,9 @@ export default function EmployeeLeaves() {
                       <span>
                         Total Days: {duration} {duration === 1 ? 'day' : 'days'}
                       </span>
-                      <span>
+                      {/* <span>
                         Applied on: {today}
-                      </span>
+                      </span> */}
                     </div>
                   </div>
                 </div>
